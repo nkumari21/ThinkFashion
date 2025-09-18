@@ -192,7 +192,7 @@ npm run dev
 
 > Have questions or suggestions?
 
-- ✉️ Email: `abhishekpratap21nov@gmail.com`
-- 🌐 Portfolio: https://react-portfolio-psi-virid.vercel.app/
+- ✉️ Email: `nehakumari21nov@gmail.com`
+  
 
 ---
