@@ -4,6 +4,7 @@ import { useSelector } from "react-redux";
 import { FaThumbsUp, FaUserCircle } from "react-icons/fa";
 import { Button } from "flowbite-react";
 import { apiJson, assetUrl } from "../../utils/api";
+import Avatar from "../utils/Avatar";
 
 const Comment = ({ comment, onLike, onEdit, onDelete }) => {
   const [user, setUser] = useState(null);
@@ -55,7 +56,7 @@ const Comment = ({ comment, onLike, onEdit, onDelete }) => {
     <article className="flex gap-3 py-5 text-sm sm:gap-4">
       <div className="shrink-0">
         {user?.avatar ? (
-          <img className="h-10 w-10 rounded-full bg-gray-200 object-cover" src={assetUrl(user.avatar)} alt={user.username} />
+          <Avatar src={user.avatar} name={user.fullName || user.username} className="h-10 w-10 text-sm" />
         ) : (
           <FaUserCircle className="h-10 w-10 text-gray-300 dark:text-gray-600" />
         )}

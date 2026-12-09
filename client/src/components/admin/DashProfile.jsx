@@ -60,6 +60,8 @@ const DashProfile = () => {
         <div className="relative">
           <img
             src={assetUrl(currentUser?.avatar) || avatar}
+            referrerPolicy="no-referrer"
+            onError={(e) => { e.currentTarget.src = avatar; }}
             alt="Profile"
             className="h-20 w-20 rounded-full object-cover ring-4 ring-white dark:ring-gray-800 sm:h-24 sm:w-24"
           />

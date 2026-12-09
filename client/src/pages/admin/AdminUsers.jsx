@@ -15,6 +15,7 @@ import {
 } from "../../components/admin/AdminUI";
 import { apiJson, assetUrl } from "../../utils/api";
 import avatar from "../../assets/avatar.jpeg";
+import Avatar from "../../components/utils/Avatar";
 
 const PER_PAGE = 10;
 
@@ -56,7 +57,7 @@ export default function AdminUsers() {
 
   const identity = (user) => (
     <div className="flex items-center gap-3">
-      <img src={assetUrl(user.avatar) || avatar} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
+      <Avatar src={user.avatar} name={user.fullName || user.username} className="h-9 w-9 text-sm" />
       <div className="min-w-0">
         <p className="truncate font-medium">{user.fullName || user.username}</p>
         <p className="truncate text-xs text-gray-500 dark:text-gray-400">@{user.username}</p>

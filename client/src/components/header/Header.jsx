@@ -22,6 +22,7 @@ import { signOut } from "../../redux/user/userSlice";
 import { resetCart } from "../../redux/cart/cartSlice";
 import { toggleTheme } from "../../redux/theme/themeSlice";
 import { apiFetch, assetUrl } from "../../utils/api";
+import Avatar from "../utils/Avatar";
 
 const categories = [
   {
@@ -176,7 +177,7 @@ const Header = () => {
               onClick={() => setIsDropdownOpen((open) => !open)}
             >
               {currentUser?.avatar ? (
-                <img src={assetUrl(currentUser.avatar)} alt="" className="h-7 w-7 rounded-full object-cover" />
+                <Avatar src={currentUser.avatar} name={currentUser.fullName || currentUser.username} className="h-7 w-7 text-xs" />
               ) : (
                 <FaUserCircle />
               )}
@@ -187,13 +188,7 @@ const Header = () => {
                 {currentUser ? (
                   <>
                     <div className="flex items-center gap-3 bg-cream px-5 py-4 dark:bg-gray-800">
-                      {currentUser.avatar ? (
-                        <img src={assetUrl(currentUser.avatar)} alt="" className="h-11 w-11 rounded-full object-cover ring-2 ring-white" />
-                      ) : (
-                        <span className="flex h-11 w-11 items-center justify-center rounded-full bg-ink font-display text-lg font-bold uppercase text-white">
-                          {(currentUser.fullName || currentUser.username || "?").charAt(0)}
-                        </span>
-                      )}
+                      <Avatar src={currentUser.avatar} name={currentUser.fullName || currentUser.username} className="h-11 w-11 font-display text-lg" ringClassName="ring-2 ring-white" />
                       <div className="min-w-0">
                         <p className="truncate font-semibold">{currentUser.fullName || currentUser.username}</p>
                         <p className="truncate text-xs text-gray-500 dark:text-gray-400">{currentUser.email}</p>

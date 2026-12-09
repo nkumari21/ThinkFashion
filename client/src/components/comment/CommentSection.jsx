@@ -6,6 +6,7 @@ import { HiOutlineExclamationCircle } from "react-icons/hi";
 import { FaUserCircle } from "react-icons/fa";
 import Comment from "./Comment";
 import { apiJson, assetUrl } from "../../utils/api";
+import Avatar from "../utils/Avatar";
 
 const CommentSection = ({ productId }) => {
   const { currentUser } = useSelector((state) => state.user);
@@ -97,7 +98,7 @@ const CommentSection = ({ productId }) => {
         >
           <div className="mb-3 flex items-center gap-3 text-sm text-gray-500 dark:text-gray-400">
             {currentUser.avatar ? (
-              <img className="h-8 w-8 rounded-full object-cover" src={assetUrl(currentUser.avatar)} alt="" />
+              <Avatar src={currentUser.avatar} name={currentUser.fullName || currentUser.username} className="h-8 w-8 text-xs" />
             ) : (
               <FaUserCircle className="h-8 w-8 text-gray-300 dark:text-gray-600" />
             )}
