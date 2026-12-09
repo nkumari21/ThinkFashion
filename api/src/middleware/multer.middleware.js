@@ -1,27 +1,11 @@
-// import multer from "multer";
-
-// const storage = multer.diskStorage({
-//     destination: function (req, file, cb) {
-//       cb(null, "./public/temp")
-//     },
-//     filename: function (req, file, cb) {
-      
-//       cb(null, file.originalname)
-//     }
-//   }) 
-
-
-
-// export const upload = multer({ 
-//   
-//   storage, 
-// })
-
-
-// middleware/multer.middleware.js
 import multer from "multer";
+import { ApiError } from "../utils/ApiError.js";
 
-// Use memory storage so that file.buffer is available in controller
-const storage = multer.memoryStorage();
-
-export const upload = multer({ storage });
+export const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype.startsWith("image/")) return cb(null, true);
+    cb(new ApiError(400, "Only image files are allowed"));
+  },
+});

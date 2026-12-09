@@ -1,35 +1,3 @@
-// import { User } from "../models/user.model.js";
-// import { ApiError } from "../utils/ApiError.js";
-// import { asyncHandler } from "../utils/asyncHandler.js";
-// import jwt from "jsonwebtoken";
-
-// export const verifyJWT = asyncHandler(async(req, res, next) => {
-//     try {
-//         const token = req.cookies?.accessToken ||
-//         req.header("Authorization")?.replace("Bearer ","")
-
-//         if (!token) {
-//             throw new ApiError(401, "Unauthorized request")
-//         }
-
-//         const decodedToken = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET)
-//         const user = await User.findById(decodedToken?._id).select("-password -refreshToken")
-
-//         if (!user) {
-//             throw new ApiError(401, "Invalid Access Token")
-//         }
-
-//         req.user = user;
-//         next()
-//     } catch (error) {
-//         throw new ApiError(401, error?.message || "Invalid access token")
-//     }
-// })
-
- // middleware/auth.middleware.js
-
-// middleware/auth.middleware.js
-
 import { User } from "../models/user.model.js";
 import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
@@ -44,17 +12,26 @@ export const verifyJWT = asyncHandler(async (req, res, next) => {
     throw new ApiError(401, "Unauthorized request - Token missing");
   }
 
+  let decodedToken;
   try {
-    const decodedToken = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
-    const user = await User.findById(decodedToken?._id).select("-password -refreshToken");
-
-    if (!user) {
-      throw new ApiError(401, "Invalid access token - User not found");
-    }
-
-    req.user = user;
-    next();
+    decodedToken = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
   } catch (error) {
     throw new ApiError(401, error?.message || "Invalid access token");
   }
+
+  const user = await User.findById(decodedToken?._id).select("-password -refreshToken");
+
+  if (!user) {
+    throw new ApiError(401, "Invalid access token - User not found");
+  }
+
+  req.user = user;
+  next();
 });
+
+export const verifyAdmin = (req, res, next) => {
+  if (!req.user?.isAdmin) {
+    return next(new ApiError(403, "Admin access required"));
+  }
+  next();
+};

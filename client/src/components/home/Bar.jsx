@@ -1,156 +1,64 @@
-// import React, { useEffect, useState } from "react";
-// import MenCard from "../card/MenCard";
-// import WomenCard from "../card/WomenCard";
-// import KidsCard from "../card/KidsCard";
-// import PriceCard from "../card/PriceCard";
-// import Skeleton from "../card/Skeleton";
-// import { Link } from "react-router-dom";
-
-// const Bar = () => {
-//   const [selectedCategory, setSelectedCategory] = useState("Men");
-//   const [products, setProducts] = useState([]);
-//   const [loading, setLoading] = useState(false);
-
-
-//   useEffect(() => {
-//     const fetchProductsByCategory = async () => {
-//       setLoading(true); // Set loading to true before fetching products
-//       try {
-//         const response = await fetch(`http://localhost:8000/api/product/all?categoryName=${selectedCategory}`);
-//         if (!response.ok) {
-//           throw new Error('Failed to fetch products');
-//         }
-//         const data = await response.json();
-//         setProducts(data.products);
-       
-//           setLoading(false);
-//         // Set loading to false after 3 seconds
-//       } catch (error) {
-//         console.error('Error fetching products:', error);
-//         setLoading(false);
-//       }
-//     };
-
-//     fetchProductsByCategory();
-//   }, [selectedCategory]);
-
-//   const handleCategoryClick = (category) => {
-//     setSelectedCategory(category);
-//   };
-
-
-//   return (
-//     <div className="w-full   py-10 dark:bg-gray-900">
-//       <div className="flex  justify-evenly bg-gray-100 dark:bg-gray-700 py-4  dark:text-gray-50 text-gray-800">
-//         <a
-//           className="btn btn-ghost text-lg md:flex hidden"
-//         >
-//           SHOP NOW
-//         </a>
-//         <Link
-//           className="btn btn-ghost text-lg "
-//           to="/search"
-          
-//         >
-//           All
-//         </Link>
-//         <a
-//           className="btn btn-ghost text-lg "
-//           onClick={() => handleCategoryClick("Men")}
-//         >
-//           MEN
-//         </a>
-//         <a
-//           className="btn btn-ghost text-lg "
-//           onClick={() => handleCategoryClick("Women")}
-//         >
-//           WOMEN
-//         </a>
-//         <a
-//           className="btn btn-ghost text-lg "
-//           onClick={() => handleCategoryClick("Kids")}
-//         >
-//           KIDS
-//         </a>
-//       </div>
-//       {loading ? ( // Render skeleton or loading indicator while loading is true
-//         <div className='mt-10 grid md:grid-cols-2 lg:grid-cols-3 gap-10 px-20 ml-3 justify-center items-center md:justify-between'>
-//           <Skeleton />
-//           <Skeleton />
-//           <Skeleton />
-//           <Skeleton />
-//           <Skeleton />
-//           <Skeleton />
-//         </div>
-        
-//       ) : (
-//         <div className='mt-10 grid md:grid-cols-2 lg:grid-cols-3 gap-10 px-10 ml-3 justify-center items-center md:justify-between'>
-//           {/* Map over the products and render PriceCard for each product */}
-//           {products.map((product, index) => (
-//             <PriceCard key={index} product={product} />
-//           ))}
-//         </div>
-//       )}
-//     </div>
-//   );
-// };
-
-// export default Bar;
-import React, { useEffect, useState } from "react";
-import PriceCard from "../card/PriceCard";
-import Skeleton from "../card/Skeleton";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
+import ProductGrid from "../card/ProductGrid";
+import SectionHeading from "./SectionHeading";
+import useProducts from "../../hooks/useProducts";
+
+const tabs = [
+  { label: "Men", value: "Men" },
+  { label: "Women", value: "Women" },
+  { label: "Kids", value: "Kids" },
+];
+
+const pill =
+  "inline-flex min-h-[40px] shrink-0 items-center rounded-full border px-5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
 const Bar = () => {
   const [selectedCategory, setSelectedCategory] = useState("Men");
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    const fetchProductsByCategory = async () => {
-      setLoading(true);
-      try {
-        const response = await fetch(`http://localhost:8000/api/product/all?categoryName=${selectedCategory}`);
-        if (!response.ok) {
-          throw new Error("Failed to fetch products");
-        }
-        const data = await response.json();
-        setProducts(data.products || []);
-      } catch (error) {
-        console.error("Error fetching products:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchProductsByCategory();
-  }, [selectedCategory]);
-
-  const handleCategoryClick = (category) => {
-    setSelectedCategory(category);
-  };
+  const { products, loading, error } = useProducts(
+    `/api/product/all?categoryName=${encodeURIComponent(selectedCategory)}&perPage=8`
+  );
 
   return (
-    <div className="w-full py-10 dark:bg-gray-900">
-      <div className="flex justify-evenly bg-gray-100 dark:bg-gray-700 py-4 dark:text-gray-50 text-gray-800">
-        <Link className="btn btn-ghost text-lg md:flex hidden">SHOP NOW</Link>
-        <Link className="btn btn-ghost text-lg" to="/search">All</Link>
-        <button className="btn btn-ghost text-lg" onClick={() => handleCategoryClick("Men")}>MEN</button>
-        <button className="btn btn-ghost text-lg" onClick={() => handleCategoryClick("Women")}>WOMEN</button>
-        <button className="btn btn-ghost text-lg" onClick={() => handleCategoryClick("Kids")}>KIDS</button>
+    <section className="w-full bg-cream px-4 py-14 dark:bg-gray-900 sm:px-6 lg:py-20">
+      <div className="mx-auto max-w-7xl">
+        <SectionHeading eyebrow="Bestsellers" title="Shop the edit" description="The pieces everyone is reaching for right now." />
+        <div className="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-none sm:mx-0 sm:px-0">
+          {tabs.map((tab) => {
+            const active = selectedCategory === tab.value;
+            return (
+              <button
+                key={tab.value}
+                type="button"
+                aria-pressed={active}
+                className={`${pill} ${
+                  active
+                    ? "border-ink bg-ink text-white dark:border-white dark:bg-white dark:text-ink"
+                    : "border-gray-300 bg-transparent text-gray-700 hover:border-ink dark:border-gray-600 dark:text-gray-200 dark:hover:border-white"
+                }`}
+                onClick={() => setSelectedCategory(tab.value)}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+          <Link
+            className={`${pill} border-gray-300 text-gray-700 hover:border-ink dark:border-gray-600 dark:text-gray-200 dark:hover:border-white`}
+            to="/search"
+          >
+            All
+          </Link>
+        </div>
+        <div className="mt-8">
+          <ProductGrid products={products} loading={loading} error={error} />
+        </div>
+        <div className="mt-10 text-center">
+          <Link to={`/products/${selectedCategory}`} className="tf-btn-outline">
+            View all {selectedCategory.toLowerCase()}
+          </Link>
+        </div>
       </div>
-      {loading ? (
-        <div className="mt-10 grid md:grid-cols-2 lg:grid-cols-3 gap-10 px-10 ml-3">
-          {Array(6).fill().map((_, i) => <Skeleton key={i} />)}
-        </div>
-      ) : (
-        <div className="mt-10 grid md:grid-cols-2 lg:grid-cols-3 gap-10 px-10 ml-3">
-          {products.map((product) => (
-            <PriceCard key={product._id} product={product} />
-          ))}
-        </div>
-      )}
-    </div>
+    </section>
   );
 };
 

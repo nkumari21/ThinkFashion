@@ -1,182 +1,46 @@
-// import React, { useEffect, useState } from "react";
-// import PremiumCard from "../card/PremiumCard";
-// import Skeleton from "../card/Skeleton";
+import React from "react";
+import { Link } from "react-router-dom";
+import ProductGrid from "../card/ProductGrid";
+import useProducts from "../../hooks/useProducts";
 
-// const PremiumCollection = () => {
-//   const [products, setProducts] = useState([]);
-//   const [loading, setLoading] = useState(false);
-//   const [selectedCategory, setSelectedCategory] = useState("PremiumWomen");
-
-//   useEffect(() => {
-//     const fetchProductsByCategory = async () => {
-//       setLoading(true); // Set loading to true before fetching products
-//       try {
-//         const response = await fetch(
-//           `http://localhost:8000/api/product/all?categoryName=${selectedCategory}`
-//         );
-//         if (!response.ok) {
-//           throw new Error("Failed to fetch products");
-//         }
-//         const data = await response.json();
-//         setProducts(data.data);
-
-//         setLoading(false);
-//         // Set loading to false after 3 seconds
-//       } catch (error) {
-//         console.error("Error fetching products:", error);
-//         setLoading(false);
-//       }
-//     };
-
-//     fetchProductsByCategory();
-//   }, [selectedCategory]);
-
-//   return (
-//     <div className="flex flex-col w-full  py-10 dark:bg-darkPurple">
-//       <div>
-//         <h2 className="py-10 text-center text-xl font-semibold bg-newarrival dark:text-gray-800 font-serif">
-//           {" "}
-//           Premium Women Collection{" "}
-//         </h2>
-//       </div>
-//       <div className="flex flex-wrap justify-evenly gap-5 mt-5">
-//         {loading ? (
-//           <>
-//             <Skeleton />
-//             <Skeleton />
-//             <Skeleton />
-//             <Skeleton />
-//           </>
-//         ) : (
-//           // Render products once data is fetched
-//           products.map((product) => (
-//             <PremiumCard key={product._id} product={product} />
-//           ))
-//         )}
-//       </div>
-//     </div>
-//   );
-// };
-
-// // export default PremiumCollection;
-// import React, { useEffect, useState } from "react";
-// import PremiumCard from "../card/PremiumCard";
-// import Skeleton from "../card/Skeleton";
-
-// const PremiumCollection = () => {
-//   const [products, setProducts] = useState([]);
-//   const [loading, setLoading] = useState(false);
-//   const [selectedCategory, setSelectedCategory] = useState("PremiumWomen");
-
-//   useEffect(() => {
-//     const fetchProductsByCategory = async () => {
-//       setLoading(true);
-//       try {
-//         const response = await fetch(
-//           `http://localhost:8000/api/product/all?categoryName=${selectedCategory}`
-//         );
-//         if (!response.ok) {
-//           throw new Error("Failed to fetch products");
-//         }
-//         const data = await response.json();
-//         // Use the correct key from backend, e.g., data.products
-//         setProducts(data.products || []);
-//       } catch (error) {
-//         console.error("Error fetching products:", error);
-//       } finally {
-//         setLoading(false);
-//       }
-//     };
-
-//     fetchProductsByCategory();
-//   }, [selectedCategory]);
-
-//   return (
-//     <div className="flex flex-col w-full py-10 dark:bg-darkPurple">
-//       <h2 className="py-10 text-center text-xl font-semibold bg-newarrival dark:text-gray-800 font-serif">
-//         Premium Women Collection
-//       </h2>
-//       <div className="flex flex-wrap justify-evenly gap-5 mt-5">
-//         {loading ? (
-//           <>
-//             <Skeleton />
-//             <Skeleton />
-//             <Skeleton />
-//             <Skeleton />
-//           </>
-//         ) : Array.isArray(products) && products.length > 0 ? (
-//           products.map((product) => (
-//             <PremiumCard key={product._id} product={product} />
-//           ))
-//         ) : (
-//           <p className="text-center text-gray-500">No products found.</p>
-//         )}
-//       </div>
-//     </div>
-//   );
-// };
-
-// export default PremiumCollection;
-
-
-
-import React, { useEffect, useState } from "react";
-import PremiumCard from "../card/PremiumCard";
-import Skeleton from "../card/Skeleton";
+const bannerImage =
+  "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=1200&q=80";
 
 const PremiumCollection = () => {
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    const fetchProducts = async () => {
-  setLoading(true);
-  try {
-    const response = await fetch("http://localhost:8000/api/product/all");
-    if (!response.ok) {
-      throw new Error("Failed to fetch products");
-    }
-    const data = await response.json();
-    console.log("Fetched data:", data); // check what field contains the array
-
-    const filtered = (data.products || []).filter(
-      (product) =>
-        product.category?.name === "Women" &&
-        product.category?.type === "Premium"
-    );
-
-    setProducts(filtered);
-  } catch (error) {
-    console.error("Error fetching products:", error);
-  } finally {
-    setLoading(false);
-  }
-};
-    fetchProducts();
-  }, []);
+  const { products, loading, error } = useProducts(
+    "/api/product/all?categoryName=Women&categoryType=Premium&perPage=8"
+  );
 
   return (
-    <div className="flex flex-col w-full py-10 dark:bg-darkPurple">
-      <h2 className="py-10 text-center text-xl font-semibold bg-newarrival dark:text-gray-800 font-serif">
-        Premium Women Collection
-      </h2>
-      <div className="flex flex-wrap justify-evenly gap-5 mt-5">
-        {loading ? (
-          <>
-            <Skeleton />
-            <Skeleton />
-            <Skeleton />
-            <Skeleton />
-          </>
-        ) : Array.isArray(products) && products.length > 0 ? (
-          products.map((product) => (
-            <PremiumCard key={product._id} product={product} />
-          ))
-        ) : (
-          <p className="text-center text-gray-500">No products found.</p>
-        )}
+    <section className="w-full bg-ink px-4 py-14 text-white dark:bg-black sm:px-6 lg:py-20">
+      <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-12">
+        <div className="lg:col-span-4">
+          <div className="relative overflow-hidden rounded-2xl lg:sticky lg:top-24">
+            <img src={bannerImage} alt="Premium women's collection" loading="lazy" className="aspect-[4/5] w-full object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
+            <div className="absolute inset-x-0 bottom-0 p-6">
+              <p className="text-xs font-semibold uppercase tracking-[0.3em] text-orange-300">The Premium Line</p>
+              <h2 className="mt-2 font-display text-3xl font-bold leading-tight sm:text-4xl">
+                Premium <em className="font-medium">women</em>
+              </h2>
+              <p className="mt-2 text-sm text-gray-200">Gowns, couture-inspired dresses and elevated basics.</p>
+              <Link to="/products/Women" className="tf-btn-light mt-5">
+                Explore
+              </Link>
+            </div>
+          </div>
+        </div>
+        <div className="dark lg:col-span-8">
+          <ProductGrid
+            products={products}
+            loading={loading}
+            error={error}
+            skeletonCount={4}
+            className="md:grid-cols-2 lg:grid-cols-3"
+          />
+        </div>
       </div>
-    </div>
+    </section>
   );
 };
 

@@ -1,24 +1,65 @@
-import React from 'react';
-import about from "../../assets/about.png";
+import React from "react";
+import { Link } from "react-router-dom";
+
+const img = (id, w = 1200) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=80`;
+
+const stats = [
+  { value: "30+", label: "New styles monthly" },
+  { value: "4.8", label: "Average rating" },
+  { value: "7 day", label: "Easy returns" },
+];
 
 const About = () => {
   return (
-    <div className="bg-gray-100 w-full dark:bg-darkPurple py-14">
-      <div className="container mx-auto px-4 py-6 md:py-8 lg:py-4">
-        <div className="flex flex-col md:flex-row justify-between items-center gap-10">
-          {/* Left side content */}
-          <div className="md:w-1/2">
-            <h1 className="text-3xl md:text-4xl font-bold text-gray-800 dark:text-gray-100 mb-4 md:mb-0">Fabrilife</h1>
-            <p className="text-lg text-gray-600 dark:text-gray-200 font-semibold">Because comfort and confidence go hand in hand.</p>
-            <p className="text-gray-700 dark:text-gray-300 mt-4">We focus on carefully selecting the best clothing that is comfortable, looks great, and makes you confident. Apart from the fabric, design, and fit, we go through strict quality control parameters to give you what you truly deserve. The power of a good outfit is how it can influence your perception of and an image on the right side.</p>
-          </div>
-          {/* Right side content */}
-          <div className="md:w-1/2 mt-8 md:mt-0">
-            <img src={about} alt="Image" className="w-full h-auto rounded-lg shadow-lg" />
+    <section className="w-full bg-cream px-4 py-14 dark:bg-gray-900 sm:px-6 lg:py-24">
+      <div className="mx-auto grid max-w-7xl items-center gap-10 lg:grid-cols-2 lg:gap-16">
+        <div className="grid grid-cols-5 gap-3 sm:gap-4">
+          <img
+            src={img("1524504388940-b1c1722653e1")}
+            alt="Model in a sheer black top in the studio"
+            loading="lazy"
+            className="col-span-3 aspect-[3/4] w-full rounded-2xl object-cover"
+          />
+          <div className="col-span-2 flex flex-col gap-3 sm:gap-4">
+            <img
+              src={img("1483985988355-763728e1935b", 800)}
+              alt="Shopper carrying bags in a city street"
+              loading="lazy"
+              className="aspect-square w-full rounded-2xl object-cover"
+            />
+            <img
+              src={img("1490481651871-ab68de25d43d", 800)}
+              alt="Rail of curated clothing"
+              loading="lazy"
+              className="aspect-[3/4] w-full flex-1 rounded-2xl object-cover"
+            />
           </div>
         </div>
+        <div>
+          <p className="eyebrow">Our story</p>
+          <h2 className="section-title mt-2">
+            Comfort and confidence, <em className="font-medium">hand in hand.</em>
+          </h2>
+          <p className="mt-5 text-base leading-relaxed text-gray-700 dark:text-gray-300">
+            We focus on carefully selecting clothing that is comfortable, looks great, and makes you confident.
+            Beyond fabric, design, and fit, every piece goes through strict quality checks so you get what you
+            truly deserve.
+          </p>
+          <dl className="mt-8 grid grid-cols-3 gap-4 border-y border-gray-300 py-6 dark:border-gray-700">
+            {stats.map((stat) => (
+              <div key={stat.label}>
+                <dt className="sr-only">{stat.label}</dt>
+                <dd className="font-display text-2xl font-bold sm:text-3xl">{stat.value}</dd>
+                <dd className="mt-1 text-xs text-gray-600 dark:text-gray-400 sm:text-sm">{stat.label}</dd>
+              </div>
+            ))}
+          </dl>
+          <Link to="/search" className="tf-btn mt-8">
+            Discover the collection
+          </Link>
+        </div>
       </div>
-    </div>
+    </section>
   );
 };
 

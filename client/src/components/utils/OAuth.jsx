@@ -1,90 +1,61 @@
-// import { useDispatch } from "react-redux"
-// import { useNavigate } from "react-router-dom";
-// import { GoogleAuthProvider, getAuth, signInWithPopup, } from "firebase/auth";
-// import { app } from "../../firebase"
-// import { signInSuccess } from "../../redux/user/userSlice";
-
-
-// export default function OAuth() {
-//     const dispatch = useDispatch();
-//     const navigate = useNavigate();
-
-//     const handleGoogleClick = async () => {
-//         try {
-//             const provider = new GoogleAuthProvider();
-//             const auth = getAuth(app);
-
-//             const result = await signInWithPopup(auth, provider);;
-//             const res = await fetch('https://e-commerce-app-pearl-six.vercel.app/api/users/google', {
-//                 method: 'POST',
-//                 headers: {
-//                     'Content-Type': 'application/json',
-//                 },
-//                 body: JSON.stringify({
-//                     fullName: result.user.displayName,
-//                     username: result.user.displayName,
-//                     email: result.user.email,
-//                 }),
-//             });
-
-//             const data = await res.json();
-//             console.log(data);
-//             const { user, accessToken } = data.data; // Check if accessToken is present in the correct structure
-//             dispatch(signInSuccess({ user, accessToken }));
-            
-//             navigate('/');
-//         } catch (error) {
-//             console.log('could not login with google', error);
-//         }
-//     }
-
-//     return(
-//         <button
-//         type="button"
-//         onClick={handleGoogleClick}
-//         >
-//             Sign in with Google
-//         </button>
-//     )
-// }
+import { useState } from "react";
 import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router-dom";
-import { GoogleAuthProvider, getAuth, signInWithPopup } from "firebase/auth";
-import { app } from "../../firebase";
+import { FcGoogle } from "react-icons/fc";
+import { app, isFirebaseConfigured } from "../../firebase";
 import { signInSuccess } from "../../redux/user/userSlice";
+import { apiJson } from "../../utils/api";
 
-export default function OAuth() {
+const popupClosedCodes = ["auth/popup-closed-by-user", "auth/cancelled-popup-request"];
+
+export default function OAuth({ redirectTo = "/", onError }) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const [loading, setLoading] = useState(false);
+
+  if (!isFirebaseConfigured) return null;
 
   const handleGoogleClick = async () => {
+    setLoading(true);
+    onError?.(null);
     try {
+      const { GoogleAuthProvider, getAuth, signInWithPopup } = await import("firebase/auth");
       const provider = new GoogleAuthProvider();
-      const auth = getAuth(app);
+      provider.setCustomParameters({ prompt: "select_account" });
+      const result = await signInWithPopup(getAuth(app), provider);
 
-      const result = await signInWithPopup(auth, provider);
-      const res = await fetch('http://localhost:8000/api/users/google', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fullName: result.user.displayName,
-          username: result.user.displayName,
-          email: result.user.email,
-        }),
+      const idToken = await result.user.getIdToken();
+      const data = await apiJson("/api/users/google", {
+        method: "POST",
+        body: { idToken },
       });
 
-      const data = await res.json();
       const { user, accessToken } = data.data;
       dispatch(signInSuccess({ user, accessToken }));
-      navigate('/');
+      navigate(redirectTo, { replace: true });
     } catch (error) {
-      console.log('could not login with google', error);
+      if (popupClosedCodes.includes(error?.code)) return;
+      if (error?.status === 503) {
+        onError?.("Google sign-in is not available right now. Please use email and password.");
+      } else if (error?.code === "auth/popup-blocked") {
+        onError?.("The sign-in popup was blocked. Please allow popups and try again.");
+      } else {
+        onError?.(error?.status ? error.message : "Could not sign in with Google. Please try again.");
+      }
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <button type="button" onClick={handleGoogleClick}>
-      Sign in with Google
+    <button
+      type="button"
+      onClick={handleGoogleClick}
+      disabled={loading}
+      className="flex h-12 w-full items-center justify-center gap-3 rounded-lg border border-gray-300 bg-white px-4 text-sm font-semibold text-gray-800 shadow-sm transition hover:border-gray-400 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-700 dark:hover:bg-gray-100 dark:focus-visible:ring-offset-gray-950"
+    >
+      <FcGoogle className="h-5 w-5 shrink-0" aria-hidden="true" />
+      {loading ? "Connecting to Google..." : "Continue with Google"}
     </button>
   );
 }

@@ -1,322 +1,244 @@
-// import { Button, Select, TextInput } from 'flowbite-react';
-// import React, { useEffect, useState } from 'react'
-// import { useLocation, useNavigate } from 'react-router-dom';
-// import ProductCard from '../components/card/ProductCard';
+import React, { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { HiAdjustments, HiX } from "react-icons/hi";
+import ProductGrid from "../components/card/ProductGrid";
+import Pagination from "../components/card/Pagination";
+import useProducts from "../hooks/useProducts";
 
-// const AllProducts = () => {
-//   const [sidebarData, setSidebarData] = useState({
-//     searchTerm: '',
-//     sort: 'desc',
-//     category: 'uncategorized',
-//   });
+const PER_PAGE = 12;
 
-//   const [products, setProducts] = useState([]);
-//   const [loading, setLoading] = useState(false);
-//   const [currentPage, setCurrentPage] = useState(1);
-//   const [perPage] = useState(9);
-//   const [totalPages, setTotalPages] = useState(0);
-
-//   const location = useLocation();
-//   const navigate = useNavigate();
-
-//   useEffect(() => {
-//     const urlParams = new URLSearchParams(location.search);
-//     const searchTermFromUrl = urlParams.get('searchTerm');
-//     const sortFromUrl = urlParams.get('sort');
-//     const categoryFromUrl = urlParams.get('category');
-//     if (searchTermFromUrl || sortFromUrl || categoryFromUrl) {
-//       setSidebarData({
-//         ...sidebarData,
-//         searchTerm: searchTermFromUrl,
-//         sort: sortFromUrl,
-//         category: categoryFromUrl,
-//       });
-//     }
-   
-//     const fetchProducts = async () => {
-//       setLoading(true);
-//       const searchQuery = urlParams.toString();
-//       const res = await fetch(`http://localhost:8000/api/product/getProducts?${searchQuery}`);
-//       if (!res.ok) {
-//         setLoading(false);
-//         return;
-//       }
-
-//       if (res.ok) {
-//         const data = await res.json();
-//         setProducts(data.products);
-//         setTotalPages(Math.ceil(data.totalProducts / perPage));
-//         setLoading(false);
-        
-//       }
-//     };
-
-//     fetchProducts();
-
-//   }, [location.search]);
-
-//   const handleChange = (e) => {
-//     if (e.target.id === 'searchTerm') {
-//       setSidebarData({ ...sidebarData, searchTerm: e.target.value })
-//     }
-
-//     if (e.target.id === 'sort') {
-//       const order = e.target.value || 'desc';
-//       setSidebarData({ ...sidebarData, sort: order });
-//     }
-//     if (e.target.id === 'category') {
-//       const category = e.target.value || 'uncategorized';
-//       setSidebarData({ ...sidebarData, category });
-//     }
-//   }
-
-//   const handleSubmit = (e) => {
-//     e.preventDefault();
-//     const urlParams = new URLSearchParams(location.search);
-//     urlParams.set('searchTerm', sidebarData.searchTerm);
-//     urlParams.set('sort', sidebarData.sort);
-//     urlParams.set('category', sidebarData.category);
-//     const searchQuery = urlParams.toString();
-//     navigate(`/search?${searchQuery}`);
-//   };
-
-//   const handlePageChange = (page) => {
-//     setCurrentPage(page);
-//   };
-
-
-//   return (
-//     <div className='flex flex-col md:flex-row min-h-screen pt-18 dark:bg-gray-900'>
-//       <div className='p-7 border-b md:border-r md:min-h-screen border-gray-500'>
-//         <form className='flex flex-col gap-8' onSubmit={handleSubmit}>
-//           <div className='flex   items-center gap-2'>
-//             <label className='whitespace-nowrap font-semibold'>
-//               Search Term:
-//             </label>
-//             <TextInput
-//               placeholder='Search...'
-//               id='searchTerm'
-//               type='text'
-//               value={sidebarData.searchTerm}
-//               onChange={handleChange}
-//             />
-//           </div>
-//           <div className='flex items-center gap-2'>
-//             <label className='font-semibold'>Sort:</label>
-//             <Select onChange={handleChange} value={sidebarData.sort} id='sort'>
-//               <option value='desc'>Latest</option>
-//               <option value='asc'>Oldest</option>
-//             </Select>
-//           </div>
-//           <div className='flex items-center gap-2'>
-//             <label className='font-semibold'>Category:</label>
-//             <Select
-//               onChange={handleChange}
-//               value={sidebarData.category}
-//               id='category'
-//             >
-//               <option value='uncategorized'>Uncategorized</option>
-//               <option value='Shirt'>Shirt</option>
-//               <option value='Hoodie'>Hoodie</option>
-//               <option value='Panjabi'>Panjabi</option>
-//               <option value='Jacket'>Jacket</option>
-//               <option value='Skirts'>Skirts</option>
-//               <option value='Gown'>Gown</option>
-//               <option value='T-shirt'>T-Shirt</option>
-//               <option value='Trouser'>Sports Trouser</option>
-//             </Select>
-//           </div>
-//           <Button type='submit' outline gradientDuoTone='purpleToPink'>
-//             Apply Filters
-//           </Button>
-//         </form>
-//       </div>
-//       <div className='w-full'>
-//         <h1 className='text-3xl font-semibold sm:border-b border-gray-500 p-3 mt-5 '>
-//           Products results:
-//         </h1>
-//         <div className='p-7 flex flex-wrap justify-evenly gap-4'>
-//         {!loading && products.length === 0 && (
-//             <p className='text-xl text-gray-500'>No products found.</p>
-//           )}
-//           {loading && <p className='text-xl text-gray-500'>Loading...</p>}
-//           {!loading &&
-//             products &&
-//             products
-//               .slice((currentPage - 1) * perPage, currentPage * perPage)
-//               .map((product) => (
-//                 <ProductCard key={product._id} product={product} />
-//               ))}
-//         </div>
-//         {/* Pagination */}
-//         <div className="flex justify-center mt-5">
-//           {Array.from({ length: totalPages }, (_, index) => (
-//             <button
-//               key={index}
-//               className={`px-3 py-1 mx-1 rounded-lg ${currentPage === index + 1 ? 'bg-gray-600 text-white' : 'bg-gray-200 text-gray-700'}`}
-//               onClick={() => handlePageChange(index + 1)}
-//             >
-//               {index + 1}
-//             </button>
-//           ))}
-//         </div>
-//       </div>
-//     </div>
-//   )
-// }
-
-// export default AllProducts
-import { Button, Select, TextInput } from 'flowbite-react';
-import React, { useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import ProductCard from '../components/card/ProductCard';
+const categoryOptions = [
+  "Shirt",
+  "Half Sleeve T-shirt",
+  "Full Sleeve T-shirt",
+  "Polo T-shirt",
+  "Hoodie",
+  "Panjabi",
+  "Jacket",
+  "Sports Trouser",
+  "Skirts",
+  "T-Shirt",
+  "Comfy Trouser",
+  "Gown",
+  "Maggie",
+  "Trouser",
+];
 
 const AllProducts = () => {
-  const [sidebarData, setSidebarData] = useState({
-    searchTerm: '',
-    sort: 'desc',
-    category: '',
-  });
-
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [perPage] = useState(9);
-  const [totalPages, setTotalPages] = useState(0);
-
   const location = useLocation();
   const navigate = useNavigate();
+  const [sidebarData, setSidebarData] = useState({ searchTerm: "", sort: "desc", category: "" });
+  const [currentPage, setCurrentPage] = useState(1);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  const urlParams = new URLSearchParams(location.search);
+  const searchTerm = urlParams.get("searchTerm") || "";
+  const sort = urlParams.get("sort") || "desc";
+  const category = urlParams.get("category") || urlParams.get("categoryName") || "";
 
   useEffect(() => {
-    const urlParams = new URLSearchParams(location.search);
-    const searchTermFromUrl = urlParams.get('searchTerm') || '';
-    const sortFromUrl = urlParams.get('sort') || 'desc';
-    const categoryFromUrl = urlParams.get('category') || '';
+    setSidebarData({ searchTerm, sort, category });
+    setCurrentPage(1);
+  }, [searchTerm, sort, category]);
 
-    setSidebarData({
-      searchTerm: searchTermFromUrl,
-      sort: sortFromUrl,
-      category: categoryFromUrl,
-    });
+  const query = new URLSearchParams();
+  if (searchTerm) query.set("searchTerm", searchTerm);
+  if (sort) query.set("sort", sort);
+  if (category) query.set("category", category);
+  const { products, loading, error } = useProducts(`/api/product/search?${query.toString()}`);
 
-    const fetchProducts = async () => {
-      setLoading(true);
-
-      const queryParams = new URLSearchParams();
-      if (searchTermFromUrl) queryParams.append("searchTerm", searchTermFromUrl);
-      if (sortFromUrl) queryParams.append("sort", sortFromUrl);
-      if (categoryFromUrl && categoryFromUrl !== 'uncategorized') {
-        queryParams.append("category", categoryFromUrl);
-      }
-
-      try {
-        const res = await fetch(`http://localhost:8000/api/product/search?${queryParams.toString()}`);
-        if (!res.ok) throw new Error('Failed to fetch products');
-        const data = await res.json();
-        setProducts(data.products || []);
-        setTotalPages(Math.ceil(data.totalProducts / perPage));
-      } catch (error) {
-        console.error(error);
-        setProducts([]);
-      }
-
-      setLoading(false);
-    };
-
-    fetchProducts();
-  }, [location.search]);
+  const totalPages = Math.ceil(products.length / PER_PAGE);
+  const pageProducts = products.slice((currentPage - 1) * PER_PAGE, currentPage * PER_PAGE);
 
   const handleChange = (e) => {
     const { id, value } = e.target;
     setSidebarData((prev) => ({ ...prev, [id]: value }));
   };
 
+  const buildParams = ({ searchTerm: term, sort: sortValue, category: categoryValue }) => {
+    const params = new URLSearchParams();
+    if (term.trim()) params.set("searchTerm", term.trim());
+    if (sortValue) params.set("sort", sortValue);
+    if (categoryValue) params.set("category", categoryValue);
+    return params.toString();
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
-    const urlParams = new URLSearchParams();
+    setFiltersOpen(false);
+    navigate(`/search?${buildParams(sidebarData)}`);
+  };
 
-    if (sidebarData.searchTerm) urlParams.set('searchTerm', sidebarData.searchTerm);
-    if (sidebarData.sort) urlParams.set('sort', sidebarData.sort);
-    if (sidebarData.category) urlParams.set('category', sidebarData.category);
+  const handleSortChange = (e) => {
+    navigate(`/search?${buildParams({ searchTerm, sort: e.target.value, category })}`);
+  };
 
-    navigate(`/search?${urlParams.toString()}`);
+  const handleReset = () => {
+    setSidebarData({ searchTerm: "", sort: "desc", category: "" });
+    setFiltersOpen(false);
+    navigate("/search");
   };
 
   const handlePageChange = (page) => {
     setCurrentPage(page);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  return (
-    <div className='flex flex-col md:flex-row min-h-screen pt-18 dark:bg-gray-900'>
-      {/* Sidebar filter */}
-      <div className='p-7 border-b md:border-r md:min-h-screen border-gray-500'>
-        <form className='flex flex-col gap-8' onSubmit={handleSubmit}>
-          <div className='flex items-center gap-2'>
-            <label className='whitespace-nowrap font-semibold'>Search Term:</label>
-            <TextInput
-              placeholder='Search...'
-              id='searchTerm'
-              type='text'
-              value={sidebarData.searchTerm}
-              onChange={handleChange}
-            />
-          </div>
-          <div className='flex items-center gap-2'>
-            <label className='font-semibold'>Sort:</label>
-            <Select onChange={handleChange} value={sidebarData.sort} id='sort'>
-              <option value='desc'>Latest</option>
-              <option value='asc'>Oldest</option>
-            </Select>
-          </div>
-          <div className='flex items-center gap-2'>
-            <label className='font-semibold'>Category:</label>
-            <Select onChange={handleChange} value={sidebarData.category} id='category'>
-              <option value=''>All</option>
-              <option value='Shirt'>Shirt</option>
-              <option value='Hoodie'>Hoodie</option>
-              <option value='Panjabi'>Panjabi</option>
-              <option value='Jacket'>Jacket</option>
-              <option value='Skirts'>Skirts</option>
-              <option value='Gown'>Gown</option>
-              <option value='T-shirt'>T-Shirt</option>
-              <option value='Trouser'>Sports Trouser</option>
-            </Select>
-          </div>
-          <Button type='submit' outline gradientDuoTone='purpleToPink'>
-            Apply Filters
-          </Button>
-        </form>
-      </div>
+  useEffect(() => {
+    if (!filtersOpen) return undefined;
+    const onKey = (e) => e.key === "Escape" && setFiltersOpen(false);
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [filtersOpen]);
 
-      {/* Products display */}
-      <div className='w-full'>
-        <h1 className='text-3xl font-semibold sm:border-b border-gray-500 p-3 mt-5'>Product Results:</h1>
-        <div className='p-7 flex flex-wrap justify-evenly gap-4'>
-          {loading && <p className='text-xl text-gray-500'>Loading...</p>}
-          {!loading && products.length === 0 && (
-            <p className='text-xl text-gray-500'>No products found.</p>
-          )}
-          {!loading &&
-            products
-              .slice((currentPage - 1) * perPage, currentPage * perPage)
-              .map((product) => <ProductCard key={product._id} product={product} />)}
+  const heading = searchTerm ? `Results for "${searchTerm}"` : category || "All products";
+  const activeFilters = [searchTerm, category].filter(Boolean).length;
+  const fieldLabel = "mb-3 block text-xs font-semibold uppercase tracking-[0.16em] text-ink dark:text-gray-100";
+  const fieldInput =
+    "block h-11 w-full rounded-lg border border-gray-300 bg-white px-4 text-sm text-ink placeholder:text-gray-400 focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:focus:border-white dark:focus:ring-white";
+
+  return (
+    <div className="min-h-screen bg-white pb-20 pt-[9rem] dark:bg-gray-950 md:pt-28">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <div className="border-b border-gray-200 pb-6 dark:border-gray-800">
+          <p className="eyebrow">{searchTerm ? "Search" : "Shop"}</p>
+          <h1 className="mt-2 font-display text-3xl font-bold capitalize text-ink dark:text-white sm:text-4xl">{heading}</h1>
         </div>
 
-        {/* Pagination */}
-        <div className='flex justify-center mt-5'>
-          {Array.from({ length: totalPages }, (_, index) => (
-            <button
-              key={index}
-              className={`px-3 py-1 mx-1 rounded-lg ${
-                currentPage === index + 1
-                  ? 'bg-gray-600 text-white'
-                  : 'bg-gray-200 text-gray-700'
-              }`}
-              onClick={() => handlePageChange(index + 1)}
+        <div className="sticky top-[121px] z-30 -mx-4 flex items-center justify-between gap-3 border-b border-gray-200 bg-white/95 px-4 py-3 backdrop-blur dark:border-gray-800 dark:bg-gray-950/95 sm:-mx-6 sm:px-6 md:static md:mx-0 md:border-0 md:bg-transparent md:px-0 md:py-5 md:backdrop-blur-none md:dark:bg-transparent">
+          <button
+            type="button"
+            className="inline-flex h-10 items-center gap-2 rounded-full border border-gray-300 px-4 text-sm font-semibold text-ink dark:border-gray-700 dark:text-white md:hidden"
+            aria-expanded={filtersOpen}
+            aria-controls="search-filters"
+            onClick={() => setFiltersOpen(true)}
+          >
+            <HiAdjustments className="text-base" />
+            Filters
+            {activeFilters > 0 && (
+              <span className="flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-ink px-1 text-[11px] text-white dark:bg-white dark:text-ink">
+                {activeFilters}
+              </span>
+            )}
+          </button>
+          <p className="hidden text-sm text-gray-500 dark:text-gray-400 md:block" aria-live="polite">
+            {loading ? "Loading products..." : `${products.length} ${products.length === 1 ? "product" : "products"}`}
+          </p>
+          <label className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
+            <span className="hidden sm:inline">Sort by</span>
+            <select
+              aria-label="Sort products"
+              value={sort}
+              onChange={handleSortChange}
+              className="h-10 rounded-full border border-gray-300 bg-white py-0 pl-4 pr-9 text-sm font-semibold text-ink focus:border-ink focus:ring-1 focus:ring-ink dark:border-gray-700 dark:bg-gray-950 dark:text-white"
             >
-              {index + 1}
-            </button>
-          ))}
+              <option value="desc">Newest first</option>
+              <option value="asc">Oldest first</option>
+            </select>
+          </label>
+        </div>
+
+        <p className="pt-4 text-sm text-gray-500 dark:text-gray-400 md:hidden">
+          {loading ? "Loading products..." : `${products.length} ${products.length === 1 ? "product" : "products"}`}
+        </p>
+
+        <div className="mt-4 md:grid md:grid-cols-[15rem_1fr] md:gap-10 lg:grid-cols-[16rem_1fr]">
+          <div
+            className={`${filtersOpen ? "fixed" : "hidden"} inset-0 z-[60] bg-black/50 md:hidden`}
+            onClick={() => setFiltersOpen(false)}
+            aria-hidden="true"
+          />
+          <aside
+            id="search-filters"
+            className={`${
+              filtersOpen ? "fixed" : "hidden"
+            } inset-y-0 left-0 z-[61] flex w-[85vw] max-w-sm flex-col bg-white shadow-2xl dark:bg-gray-950 md:sticky md:top-24 md:z-auto md:flex md:h-fit md:w-auto md:max-w-none md:bg-transparent md:shadow-none md:dark:bg-transparent`}
+            role={filtersOpen ? "dialog" : undefined}
+            aria-modal={filtersOpen ? "true" : undefined}
+            aria-label="Filters"
+          >
+            <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4 dark:border-gray-800 md:hidden">
+              <span className="font-display text-xl font-bold text-ink dark:text-white">Filters</span>
+              <button
+                type="button"
+                aria-label="Close filters"
+                className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-gray-100 dark:text-white dark:hover:bg-gray-800"
+                onClick={() => setFiltersOpen(false)}
+              >
+                <HiX className="text-xl" />
+              </button>
+            </div>
+            <form className="flex flex-1 flex-col gap-7 overflow-y-auto p-5 md:overflow-visible md:p-0" onSubmit={handleSubmit}>
+              <div>
+                <label htmlFor="searchTerm" className={fieldLabel}>
+                  Search
+                </label>
+                <input
+                  id="searchTerm"
+                  type="search"
+                  placeholder="Search products..."
+                  value={sidebarData.searchTerm}
+                  onChange={handleChange}
+                  className={fieldInput}
+                />
+              </div>
+              <div>
+                <label htmlFor="sort" className={fieldLabel}>
+                  Sort
+                </label>
+                <select id="sort" onChange={handleChange} value={sidebarData.sort} className={fieldInput}>
+                  <option value="desc">Newest first</option>
+                  <option value="asc">Oldest first</option>
+                </select>
+              </div>
+              <fieldset>
+                <legend className={fieldLabel}>Category</legend>
+                <div className="flex flex-wrap gap-2">
+                  {["", ...categoryOptions].map((option) => {
+                    const active = sidebarData.category === option;
+                    return (
+                      <button
+                        key={option || "all"}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setSidebarData((prev) => ({ ...prev, category: option }))}
+                        className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                          active
+                            ? "border-ink bg-ink text-white dark:border-white dark:bg-white dark:text-ink"
+                            : "border-gray-300 text-gray-700 hover:border-ink dark:border-gray-700 dark:text-gray-300 dark:hover:border-gray-400"
+                        }`}
+                      >
+                        {option || "All"}
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+              <div className="mt-auto flex gap-3 border-t border-gray-200 pt-5 dark:border-gray-800 md:mt-0 md:flex-col md:border-0 md:pt-0">
+                <button type="submit" className="tf-btn flex-1">
+                  Apply filters
+                </button>
+                <button type="button" onClick={handleReset} className="tf-btn-outline flex-1 text-ink dark:text-white">
+                  Reset
+                </button>
+              </div>
+            </form>
+          </aside>
+
+          <section className="min-w-0">
+            <ProductGrid
+              products={pageProducts}
+              loading={loading}
+              error={error}
+              emptyText="No products match your filters. Try a different search or category."
+              className="md:grid-cols-2 lg:grid-cols-3"
+            />
+            <Pagination currentPage={currentPage} totalPages={totalPages} onChange={handlePageChange} />
+          </section>
         </div>
       </div>
     </div>

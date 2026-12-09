@@ -1,158 +1,131 @@
-import React, { useState } from "react";
-import avatar from "../../assets/avatar.jpeg";
-import { Alert, Avatar, Button, TextInput } from "flowbite-react";
+import React, { useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import {
-  updateFailure,
-  updateStart,
-  updateSuccess,
-} from "../../redux/user/userSlice";
-import { useNavigate } from "react-router-dom";
+import { updateFailure, updateStart, updateSuccess } from "../../redux/user/userSlice";
+import { apiJson, assetUrl } from "../../utils/api";
+import { HiCamera } from "react-icons/hi";
+import avatar from "../../assets/avatar.jpeg";
+
+const fieldClass =
+  "block h-12 w-full rounded-lg border border-gray-300 bg-white px-4 text-base text-ink focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100 dark:focus:border-white dark:focus:ring-white";
 
 const DashProfile = () => {
-  const { currentUser, error, loading, accessToken } = useSelector(
-    (state) => state.user
-  );
-
-  const [formData, setFormData] = useState({});
-  const navigate = useNavigate();
-
+  const { currentUser, loading, accessToken } = useSelector((state) => state.user);
   const dispatch = useDispatch();
+  const fileInput = useRef(null);
+  const [form, setForm] = useState({
+    fullName: currentUser?.fullName || "",
+    username: currentUser?.username || "",
+    email: currentUser?.email || "",
+  });
+  const [message, setMessage] = useState(null);
 
-  const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.id]: e.target.value });
-  };
+  const saveUser = (user) => dispatch(updateSuccess({ user, accessToken }));
 
   const handleSubmit = async (e) => {
-    // Add 'e' as a parameter here
     e.preventDefault();
+    setMessage(null);
+    dispatch(updateStart());
     try {
-      dispatch(updateStart());
-      const res = await fetch("http://localhost:8000/api/users/update-account", {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: accessToken ? `Bearer ${accessToken}` : '', // Check if accessToken exists
-        },
-        body: JSON.stringify(formData),
-      });
-      const data = await res.json();
-     // console.log(data.data);
-      if (data.success === false) {
-        dispatch(updateFailure(data));
-        return;
-      }
-  
-      const { user, accessToken: accessToken2 } = data.data; // Use a different variable name to avoid conflict
-      dispatch(updateSuccess({ user, accessToken: accessToken2 }));
-    } catch (error) {
-      dispatch(updateFailure(error));
+      const data = await apiJson("/api/users/update-account", { method: "PATCH", body: form });
+      saveUser(data.data);
+      setMessage({ type: "success", text: "Profile updated." });
+    } catch (err) {
+      dispatch(updateFailure({ message: err.message }));
+      setMessage({ type: "error", text: err.message });
     }
   };
 
-  const handleAvatarChange = async(e) => {
+  const handleAvatarChange = async (e) => {
     const file = e.target.files[0];
-    const formData = new FormData();
-    formData.append("avatar", file);
-
+    if (!file) return;
+    setMessage(null);
+    const body = new FormData();
+    body.append("avatar", file);
+    dispatch(updateStart());
     try {
-
-      dispatch(updateStart());
-
-      const response = await fetch("http://localhost:8000.app/api/users/avatar", {
-        method: "PATCH",
-        headers: {
-          Authorization: accessToken ? `Bearer ${accessToken}` : '',
-        },
-        body: formData,
-      });
-
-      
-      const data = await response.json();
-      const { user } = data.data;
-
-      dispatch(updateSuccess({ user, accessToken }));
-
-      // Handle success or failure
-    } catch (error) {
-      console.error("Error changing profile picture:", error);
-      dispatch(updateFailure(error));
-
+      const data = await apiJson("/api/users/avatar", { method: "PATCH", body });
+      saveUser(data.data);
+      setMessage({ type: "success", text: "Profile picture updated." });
+    } catch (err) {
+      dispatch(updateFailure({ message: err.message }));
+      setMessage({ type: "error", text: err.message });
+    } finally {
+      e.target.value = "";
     }
   };
-  
 
   return (
-    
-    <div className="relative py-14  mx-auto flex flex-col text-gray-700 dark:text-gray-200 bg-transparent shadow-none rounded-xl bg-clip-border">
-      <h4 className="block font-sans text-2xl antialiased font-semibold leading-snug tracking-normal text-blue-gray-900">
-        Profile
-      </h4>
-      <p className="block mt-1 pb-2 font-sans text-base antialiased font-normal leading-relaxed text-gray-700 dark:text-gray-200">
-        Nice to meet you!
-      </p>
-      <Avatar
-        img={currentUser.avatar}
-        bordered
-        size="lg"
-        onClick={() => document.getElementById("avatarInput").click()} // Trigger click event on hidden input when Avatar is clicked
-        style={{ cursor: "pointer" }} // Change cursor to pointer when hovering over Avatar
-        />
-      <input
-        id="avatarInput"
-        type="file"
-        accept="image/*"
-        style={{ display: "none" }} // Hide input element
-        onChange={handleAvatarChange}
-      />
-      <form
-        className="max-w-screen-lg mt-8 mb-2 w-80 sm:w-96"
-        onSubmit={handleSubmit}
-      >
-        <div className="flex flex-col gap-6 mb-1">
-          <h6 className="block -mb-3 font-sans text-base antialiased font-semibold leading-relaxed tracking-normal text-blue-gray-900">
-            Your Name
-          </h6>
-          <div className="relative h-11 w-full min-w-[200px]">
-            <input
-              id="username"
-              name="username"
-              type="text"
-              defaultValue={currentUser.username}
-              className="peer h-full w-full rounded-md border border-blue-gray-200 border-t-transparent !border-t-blue-gray-200 bg-transparent px-3 py-3 font-sans text-sm font-normal text-blue-gray-700 outline outline-0 transition-all placeholder-shown:border placeholder-shown:border-blue-gray-200 placeholder-shown:border-t-blue-gray-200 focus:border-2 focus:border-gray-900 focus:border-t-transparent focus:!border-t-gray-900 focus:outline-0 disabled:border-0 disabled:bg-blue-gray-50"
-              onChange={handleChange}
-            />
-          </div>
-          <h6 className="block -mb-3 font-sans text-base antialiased font-semibold leading-relaxed tracking-normal text-blue-gray-900">
-            Your Email
-          </h6>
-          <div className="relative h-11 w-full min-w-[200px]">
-            <input
-              type="email"
-              name="email"
-              id="email"
-              defaultValue={currentUser.email}
-              className="peer h-full w-full rounded-md border border-blue-gray-200 border-t-transparent !border-t-blue-gray-200 bg-transparent px-3 py-3 font-sans text-sm font-normal text-blue-gray-700 outline outline-0 transition-all placeholder-shown:border placeholder-shown:border-blue-gray-200 placeholder-shown:border-t-blue-gray-200 focus:border-2 focus:border-gray-900 focus:border-t-transparent focus:!border-t-gray-900 focus:outline-0 disabled:border-0 disabled:bg-blue-gray-50"
-              onChange={handleChange}
-            />
-          </div>
+    <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+      <div className="flex flex-col items-start gap-5 border-b border-gray-200 bg-cream px-5 py-6 dark:border-gray-800 dark:bg-gray-900/60 sm:flex-row sm:items-center sm:px-8">
+        <div className="relative">
+          <img
+            src={assetUrl(currentUser?.avatar) || avatar}
+            alt="Profile"
+            className="h-20 w-20 rounded-full object-cover ring-4 ring-white dark:ring-gray-800 sm:h-24 sm:w-24"
+          />
+          <button
+            type="button"
+            aria-label="Change photo"
+            onClick={() => fileInput.current?.click()}
+            disabled={loading}
+            className="absolute -bottom-1 -right-1 flex h-9 w-9 items-center justify-center rounded-full bg-ink text-white shadow-md transition hover:bg-black/80 disabled:opacity-60 dark:bg-white dark:text-ink"
+          >
+            <HiCamera className="text-base" />
+          </button>
         </div>
-        <button
-          className="mt-6 block w-full select-none rounded-lg bg-gray-900 dark:bg-gray-700 py-3 px-6 text-center align-middle font-sans text-xs font-bold uppercase text-white shadow-md shadow-gray-900/10 transition-all hover:shadow-lg hover:shadow-gray-900/20 focus:opacity-[0.85] focus:shadow-none active:opacity-[0.85] active:shadow-none disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none"
-          disabled={loading}
-        >
-          {loading ? "Loading..." : "Update"}
-        </button>
-      </form>
-      <div className="flex text-red-500">
-        <button>Delete</button>
-       
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate font-display text-2xl font-bold text-ink dark:text-white">
+            {currentUser?.fullName || currentUser?.username}
+          </h2>
+          <p className="truncate text-sm text-gray-500 dark:text-gray-400">{currentUser?.email}</p>
+          <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">Tap the camera to update your photo.</p>
+        </div>
+        <input ref={fileInput} type="file" accept="image/*" className="hidden" onChange={handleAvatarChange} />
       </div>
-      <p className="text-red-700">
-        {error ? error.message || "Something went wrong!" : ""}
-      </p>
+
+      <form onSubmit={handleSubmit} className="space-y-5 px-5 py-6 sm:px-8 sm:py-8">
+        <div>
+          <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-ink dark:text-gray-100">Personal details</h3>
+          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Update your name, username and email address.</p>
+        </div>
+        <div className="grid gap-5 sm:grid-cols-2">
+          {[
+            { id: "fullName", label: "Full name", type: "text", autoComplete: "name" },
+            { id: "username", label: "Username", type: "text", autoComplete: "username" },
+            { id: "email", label: "Email", type: "email", autoComplete: "email", wide: true },
+          ].map((field) => (
+            <label key={field.id} className={`block ${field.wide ? "sm:col-span-2" : ""}`}>
+              <span className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-200">{field.label}</span>
+              <input
+                type={field.type}
+                autoComplete={field.autoComplete}
+                value={form[field.id]}
+                onChange={(e) => setForm({ ...form, [field.id]: e.target.value })}
+                className={fieldClass}
+                required
+              />
+            </label>
+          ))}
+        </div>
+        {message && (
+          <p
+            role={message.type === "error" ? "alert" : "status"}
+            className={`rounded-lg border px-4 py-3 text-sm ${
+              message.type === "error"
+                ? "border-red-200 bg-red-50 text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
+                : "border-green-200 bg-green-50 text-green-700 dark:border-green-900/60 dark:bg-green-950/40 dark:text-green-300"
+            }`}
+          >
+            {message.text}
+          </p>
+        )}
+        <div className="flex justify-end border-t border-gray-200 pt-5 dark:border-gray-800">
+          <button type="submit" disabled={loading} className="tf-btn w-full disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">
+            {loading ? "Saving..." : "Save changes"}
+          </button>
+        </div>
+      </form>
     </div>
-    
   );
 };
 

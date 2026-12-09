@@ -1,191 +1,100 @@
-// import React, { useState } from "react";
-// import { useDispatch } from "react-redux";
-// import { signInStart, signInSuccess, signInFailure } from "../../redux/user/userSlice";
-// import { useNavigate } from "react-router-dom";
-
-// export default function AdminLogin() {
-//   const [form, setForm] = useState({ email: "", password: "" });
-//   const dispatch = useDispatch();
-//   const navigate = useNavigate();
-
-//   const handleChange = e => setForm({ ...form, [e.target.name]: e.target.value });
-
-//   const handleSubmit = async e => {
-//     e.preventDefault();
-//     dispatch(signInStart());
-//     const res = await fetch("/api/users/login", {
-//       method: "POST", headers: { "Content-Type": "application/json" },
-//       body: JSON.stringify(form)
-//     });
-//     const data = await res.json();
-//     if (data.success && data.data.user.isAdmin) {
-//       dispatch(signInSuccess({ user: data.data.user, accessToken: data.data.accessToken }));
-//       navigate("/admin");
-//     } else {
-//       dispatch(signInFailure({ message: "Admin authentication failed" }));
-//     }
-//   };
-
-//   return (
-//     <form onSubmit={handleSubmit} className="max-w-md mx-auto p-6">
-//       <h2 className="text-xl mb-4">Admin Login</h2>
-//       <input name="email" placeholder="Email" onChange={handleChange} className="mb-2 input input-bordered w-full" />
-//       <input type="password" name="password" placeholder="Password" onChange={handleChange} className="mb-4 input input-bordered w-full" />
-//       <button type="submit" className="btn btn-primary w-full">Login</button>
-//     </form>
-//   );
-// }
-
 import React, { useState } from "react";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { signInStart, signInSuccess, signInFailure } from "../../redux/user/userSlice";
-import { useNavigate } from "react-router-dom";
+import { apiFetch, apiJson } from "../../utils/api";
+import { HiShieldCheck } from "react-icons/hi";
+import { authInputClass, authLabelClass } from "../../components/utils/AuthLayout";
 
 export default function AdminLogin() {
   const [form, setForm] = useState({ email: "", password: "" });
+  const [errorMsg, setErrorMsg] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const { currentUser } = useSelector((state) => state.user);
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const [errorMsg, setErrorMsg] = useState("");
+  const location = useLocation();
+  const redirectTo = location.state?.from || "/admin";
 
-  const handleChange = e => setForm({ ...form, [e.target.name]: e.target.value });
+  if (currentUser?.isAdmin) return <Navigate to={redirectTo} replace />;
 
-  const handleSubmit = async e => {
+  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    dispatch(signInStart());
     setErrorMsg("");
-
+    setSubmitting(true);
+    dispatch(signInStart());
     try {
-      const res = await fetch("/api/users/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
-      });
-
-      const text = await res.text();
-      let data;
-      try {
-        data = JSON.parse(text);
-      } catch {
-        throw new Error("Invalid JSON response from server");
+      const data = await apiJson("/api/users/login", { method: "POST", body: form });
+      const { user, accessToken } = data.data || {};
+      if (!user?.isAdmin) {
+        await apiFetch("/api/users/logout", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${accessToken}` },
+        }).catch(() => null);
+        throw new Error("This account does not have admin access.");
       }
-
-      if (res.ok && data.success && data.data?.user?.isAdmin) {
-        dispatch(signInSuccess({ user: data.data.user, accessToken: data.data.accessToken }));
-        navigate("/dashboard"); // Redirect to admin dashboard
-      } else {
-        dispatch(signInFailure({ message: "Admin authentication failed" }));
-        setErrorMsg("Invalid admin credentials or not an admin.");
-      }
+      dispatch(signInSuccess({ user, accessToken }));
+      navigate(redirectTo, { replace: true });
     } catch (err) {
       dispatch(signInFailure({ message: err.message }));
-      setErrorMsg(err.message || "Something went wrong.");
+      setErrorMsg(err.status === 401 || err.status === 404 ? "Invalid email or password." : err.message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900 px-4">
-      <div className="card w-full max-w-md shadow-lg bg-white dark:bg-gray-800 p-8 rounded-lg">
-        <h2 className="text-2xl font-semibold text-center mb-6 text-gray-800 dark:text-gray-100">
-          Admin Login
-        </h2>
+    <div className="flex min-h-screen items-center justify-center bg-cream px-4 pb-16 pt-[9rem] dark:bg-gray-950 md:pt-28">
+      <div className="w-full max-w-md overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl shadow-black/5 dark:border-gray-800 dark:bg-gray-900">
+        <div className="bg-ink px-8 py-7 text-white">
+          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10">
+            <HiShieldCheck className="text-xl" />
+          </span>
+          <p className="mt-4 text-xs font-semibold uppercase tracking-[0.3em] text-orange-300">Store admin</p>
+          <h1 className="mt-1 font-display text-3xl font-bold">Admin sign in</h1>
+          <p className="mt-1 text-sm text-white/70">Sign in to manage products, orders and customers.</p>
+        </div>
 
-        {errorMsg && <p className="text-red-500 text-sm mb-4 text-center">{errorMsg}</p>}
+        <div className="px-6 py-7 sm:px-8">
+          {errorMsg && (
+            <p role="alert" className="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
+              {errorMsg}
+            </p>
+          )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <input
-            type="email"
-            name="email"
-            placeholder="Admin Email"
-            onChange={handleChange}
-            value={form.email}
-            required
-            className="input input-bordered w-full"
-          />
-          <input
-            type="password"
-            name="password"
-            placeholder="Password"
-            onChange={handleChange}
-            value={form.password}
-            required
-            className="input input-bordered w-full"
-          />
-          <button type="submit" className="btn btn-primary w-full">
-            Login
-          </button>
-        </form>
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <label className="block">
+              <span className={authLabelClass}>Email</span>
+              <input
+                type="email"
+                name="email"
+                autoComplete="username"
+                value={form.email}
+                onChange={handleChange}
+                required
+                className={authInputClass}
+              />
+            </label>
+            <label className="block">
+              <span className={authLabelClass}>Password</span>
+              <input
+                type="password"
+                name="password"
+                autoComplete="current-password"
+                value={form.password}
+                onChange={handleChange}
+                required
+                className={authInputClass}
+              />
+            </label>
+            <button type="submit" disabled={submitting} className="tf-btn w-full disabled:cursor-not-allowed disabled:opacity-60">
+              {submitting ? "Signing in..." : "Sign in"}
+            </button>
+          </form>
+        </div>
       </div>
     </div>
   );
 }
-
-// import React, { useState } from "react";
-// import { useDispatch } from "react-redux";
-// import { signInStart, signInSuccess, signInFailure } from "../../redux/user/userSlice";
-// import { useNavigate } from "react-router-dom";
-
-// export default function AdminLogin() {
-//   const [form, setForm] = useState({ email: "", password: "" });
-//   const dispatch = useDispatch();
-//   const navigate = useNavigate();
-//   const [errorMsg, setErrorMsg] = useState("");
-
-//   const handleChange = e => setForm({ ...form, [e.target.name]: e.target.value });
-
-//   const handleSubmit = async e => {
-//     e.preventDefault();
-//     dispatch(signInStart());
-//     setErrorMsg(""); // clear old error
-//     try {
-//       const res = await fetch("/api/users/login", {
-//         method: "POST",
-//         headers: { "Content-Type": "application/json" },
-//         body: JSON.stringify(form),
-//       });
-
-//       const text = await res.text();
-//       let data;
-//       try {
-//         data = JSON.parse(text);
-//       } catch (jsonError) {
-//         throw new Error("Invalid JSON response from server");
-//       }
-
-//       if (res.ok && data.success && data.data?.user?.isAdmin) {
-//         dispatch(signInSuccess({ user: data.data.user, accessToken: data.data.accessToken }));
-//         navigate("/admin");
-//       } else {
-//         dispatch(signInFailure({ message: "Admin authentication failed" }));
-//         setErrorMsg("Invalid admin credentials or not an admin.");
-//       }
-//     } catch (err) {
-//       dispatch(signInFailure({ message: err.message }));
-//       setErrorMsg(err.message || "Something went wrong.");
-//     }
-//   };
-
-//   return (
-//     <form onSubmit={handleSubmit} className="max-w-md mx-auto p-6">
-//       <h2 className="text-xl mb-4">Admin Login</h2>
-//       {errorMsg && <p className="text-red-500 mb-2">{errorMsg}</p>}
-//       <input
-//         name="email"
-//         placeholder="Email"
-//         onChange={handleChange}
-//         className="mb-2 input input-bordered w-full"
-//         value={form.email}
-//         required
-//       />
-//       <input
-//         type="password"
-//         name="password"
-//         placeholder="Password"
-//         onChange={handleChange}
-//         className="mb-4 input input-bordered w-full"
-//         value={form.password}
-//         required
-//       />
-//       <button type="submit" className="btn btn-primary w-full">Login</button>
-//     </form>
-//   );
-// }

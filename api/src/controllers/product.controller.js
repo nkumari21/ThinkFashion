@@ -1,514 +1,152 @@
-// import { Product } from "../models/product.model.js";
-// import { User } from "../models/user.model.js";
-// import { ApiError } from "../utils/ApiError.js";
-// import { ApiResponse } from "../utils/ApiResponse.js";
-// import { asyncHandler } from "../utils/asyncHandler.js";
-// import { uploadOnCloudinary } from "../utils/cloudinary.js";
-// import { uploadToCloudinary } from "../utils/uploadToCloudinary.js";
-
-// const addProduct = asyncHandler(async (req, res) => {
-//   const { description, name, price, stock, color, size, category } = req.body;
-
-//   // Validate required fields
-//   if ([description, name, price, stock].some((field) => field?.trim() === "")) {
-//     throw new ApiError(401, "All fields are required");
-//   }
-
-//   const file = req.file;
-
-//   if (!file) {
-//     throw new ApiError(401, "ProductImage file is required");
-//   }
-
-//   const fileBuffer = file.buffer;
-//   const mimeType = file.mimetype;
-//   const base64Data = Buffer.from(fileBuffer).toString("base64");
-//   const fileUri = `data:${mimeType};base64,${base64Data}`;
-
-//   try {
-//     const uploadResult = await uploadToCloudinary(fileUri, file.originalname);
-
-//     if (!uploadResult.success) {
-//       throw new ApiError(500, "Error uploading image");
-//     }
-
-//     const productImage = uploadResult.result?.secure_url;
-
-//     // Create the product object
-//     const newProduct = await Product.create({
-//       name,
-//       description,
-//       productImage,
-//       price,
-//       stock,
-//       category,
-//       owner: req.user._id,
-//       color: color || [],
-//       size: size || [],
-//     });
-
-//     const createdProduct = await Product.findById(newProduct._id);
-
-//     return res
-//       .status(201)
-//       .json(new ApiResponse(200, createdProduct, "Product added successfully"));
-//   } catch (error) {
-//     console.log("Error adding product:", error);
-//     throw new ApiError(500, "Error adding product");
-//   }
-
-// });
-
-// const getProductsByCategoryType = asyncHandler(async (req, res) => {
-//   const { selectedCategory } = req.params;
-
-//   // Query products with matching category type
-//   const products = await Product.find({ "category.type": selectedCategory });
-
-//   if (!products) {
-//     throw new ApiError(401, "No product found");
-//   }
-
-//   // Return products
-//   return res
-//     .status(201)
-//     .json(
-//       new ApiResponse(
-//         200,
-//         products,
-//         `Products with category type '${selectedCategory}' fetched successfully`
-//       )
-//     );
-// });
-
-// const getProductById = asyncHandler(async (req, res) => {
-//   const { productId } = req.params;
-
-//   const product = await Product.findById({ _id: productId });
-
-//   if (!product) {
-//     throw new ApiError(401, "Product not found");
-//   }
-
-//   // Return product
-//   return res
-//     .status(201)
-//     .json(
-//       new ApiResponse(
-//         200,
-//         product,
-//         `Product with ID '${productId}' fetched successfully`
-//       )
-//     );
-// });
-
-// const getAllProducts = asyncHandler(async (req, res) => {
-//   // const userId = req.user._id;
-//   // const user = await User.findById({ _id: userId });
-
-//   // if (!user) {
-//   //   throw new ApiError(404, "User not found");
-//   // }
-
-//   // if (!user.isAdmin) {
-//   //   throw new ApiError(403, "Unauthorized access");
-//   // }
-
-//   try {
-//     const page = parseInt(req.query.page) || 1;
-//     const perPage = parseInt(req.query.perPage) || 9;
-//     const sortDirection = req.query.sort === "asc" ? 1 : -1;
-//     const query = {};
-
-//     // Filter by category name
-//     if (req.query.categoryName) {
-//       query["category.name"] = req.query.categoryName;
-//     }
-
-//     // Filter by category type
-//     if (req.query.categoryType) {
-//       query["category.type"] = req.query.categoryType;
-//     }
-
-//     // Query all products with pagination
-//     const products = await Product.find(query)
-//       .sort({ createdAt: sortDirection }) // Sort based on date
-//       .skip((page - 1) * perPage)
-//       .limit(perPage);
-
-//     // Count total number of products matching the query
-//     const totalProducts = await Product.countDocuments(query);
-
-//     // Send response
-//     res.status(201).json({
-//       success: true,
-//       products,
-//       totalProducts,
-//     });
-//   } catch (error) {
-//     console.log(error);
-//   }
-// });
-
-// const searchProducts = asyncHandler(async (req, res) => {
-//   try {
-//     // Extract search parameters from query string and convert to lowercase
-//     const { searchTerm, sort, category } = req.query;
-
-//     const query = {};
-//     if (searchTerm) {
-//       query.$or = [
-//         { name: { $regex: searchTerm, $options: 'i' } },
-//         { 'category.name': { $regex: searchTerm, $options: 'i' } }
-//       ];
-//     }
-//     if (category) {
-//       query['category.name'] = category;
-//     }
-
-//     let products;
-
-//     // If no query parameters are provided, fetch all products
-//     if (Object.keys(query).length === 0) {
-//       products = await Product.find();
-//     } else {
-//       products = await Product.find(query);
-//     }
-
-
-//     if (sort) {
-//       if (sort === 'asc') {
-//         products = products.sort((a, b) => a.createdAt - b.createdAt);
-//       } else if (sort === 'desc') {
-//         products = products.sort((a, b) => b.createdAt - a.createdAt);
-//       }
-//     }
-//     const totalProducts = products.length;
-
-//     res.status(201).json({
-//       success: true,
-//       products: products,
-//       totalProducts
-//     });
-//   } catch (error) {
-//     // Handle errors
-//     console.error("Error fetching products:", error);
-//     res.status(500).json({ message: "Internal server error" });
-//   }
-// });
-
-
-// const updateProduct = asyncHandler(async (req, res) => {
-//   const userId = req.user._id;
-//   const user = await User.findById({ _id: userId });
-
-//   if (!user) {
-//     throw new ApiError(404, "User not found");
-//   }
-
-//   if (!user.isAdmin) {
-//     throw new ApiError(403, "Unauthorized access");
-//   }
-
-//   const { productId } = req.params;
-//   const existProduct = await Product.findById({ _id: productId });
-//   const { description, name, price, stock, color, size } = req.body;
-
-//   // Check if any required fields are missing
-//   if (!existProduct) {
-//     throw new ApiError(401, "Product Id is not found");
-//   }
-
-//   // Initialize an empty object to store the update fields
-//   const updateFields = {};
-
-//   // Check and update each field if provided
-//   if (description !== undefined) updateFields.description = description;
-//   if (name !== undefined) updateFields.name = name;
-//   if (price !== undefined) updateFields.price = price;
-//   if (stock !== undefined) updateFields.stock = stock;
-//   if (color !== undefined) updateFields.color = color;
-//   if (size !== undefined) updateFields.size = size;
-
-//   if (req.file) {
-//     // Handling productImage upload
-//     const file = req.file;
-//     const fileBuffer = file.buffer;
-//     const mimeType = file.mimetype;
-//     const base64Data = Buffer.from(fileBuffer).toString("base64");
-//     const fileUri = `data:${mimeType};base64,${base64Data}`;
-
-//     try {
-//       const uploadResult = await uploadToCloudinary(fileUri, file.originalname);
-
-//       if (!uploadResult.success) {
-//         throw new ApiError(500, "Error uploading image");
-//       }
-
-//       const productImage = uploadResult.result?.secure_url;
-//       updateFields.productImage = productImage; // Include productImage if it's provided
-//     } catch (error) {
-//       throw new ApiError(500, "Error uploading product image");
-//     }
-//   }
-
-//   // Check if any fields are provided for update
-//   if (Object.keys(updateFields).length === 0) {
-//     throw new ApiError(401, "No fields provided for update");
-//   }
-
-//   // Update the product details
-//   const updatedProduct = await Product.findByIdAndUpdate(
-//     productId,
-//     { $set: updateFields },
-//     { new: true } // Return the updated document
-//   );
-
-//   // If no product is found, return a 404 error
-//   if (!updatedProduct) {
-//     throw new ApiError(401, "Product not found");
-//   }
-
-//   // Return the updated product as a response
-//   return res
-//     .status(201)
-//     .json(
-//       new ApiResponse(
-//         200,
-//         updatedProduct,
-//         "Product details updated successfully"
-//       )
-//     );
-// });
-
-// const deleteProduct = asyncHandler(async (req, res) => {
-//   // Check if the user is an admin
-//   const userId = req.user._id;
-//   const user = await User.findById({ _id: userId });
-//   if (!user) {
-//     throw new ApiError(401, "User not found");
-//   }
-//   if (!user.isAdmin) {
-//     throw new ApiError(401, "Unauthorized access");
-//   }
-
-//   // Extract productId from the request parameters
-//   const { productId } = req.params;
-
-//   // Check if productId is provided
-//   if (!productId) {
-//     throw new ApiError(400, "Product ID is required");
-//   }
-
-//   // Find the product by ID and delete it
-//   const deletedProduct = await Product.findByIdAndDelete({ _id: productId });
-
-//   // If no product is found with the given ID, return a 404 error
-//   if (!deletedProduct) {
-//     throw new ApiError(404, "Product not found");
-//   }
-
-//   // Return a success message
-
-//   return res
-//     .status(201)
-//     .json(new ApiResponse(200, {}, "Product deleted successfully"));
-// });
-
-
-// const countProducts = asyncHandler(async(req, res) => {
-//   const user = await User.findById({ _id:req.user._id });
-//   if (!user) {
-//     throw new ApiError(401, "user not found");
-//   }
-
-//   if (!user.isAdmin) {
-//     throw new ApiError(401, "Unauthorized request")
-//   }
-
-//   try {
-//     const menProducts = await Product.find({ 'category.type': 'Men' });
-//     const womenProducts = await Product.find({ 'category.type': 'Women' });
-//     const kidsProducts = await Product.find({ 'category.type': 'Kids' });
-
-//     const totalProducts = menProducts.length + womenProducts.length + kidsProducts.length;
-
-//     const menProductsCount = menProducts.length;
-//     const womenProductsCount = womenProducts.length;
-//     const kidsProductsCount = kidsProducts.length;
-
-//     const menPercentage = Math.round((menProductsCount / totalProducts) * 100);
-//     const womenPercentage = Math.round((womenProductsCount / totalProducts) * 100);
-//     const kidsPercentage = Math.round((kidsProductsCount / totalProducts) * 100);
-
-
-//     res.status(200).json({
-//       success: true,
-//       counts: {
-//         men: menPercentage,
-//         women: womenPercentage,
-//         kids: kidsPercentage
-//       }
-//     });
-//   } catch (error) {
-//     console.error("Error counting products:", error);
-//     throw new ApiError(500, "Internal server error");
-//   }
-
-// })
-
-// export {
-//   addProduct,
-//   getProductsByCategoryType,
-//   getAllProducts,
-//   searchProducts,
-//   getProductById,
-//   updateProduct,
-//   deleteProduct,
-//   countProducts
-// };
-// src/controllers/product.controller.js
-
 import mongoose from "mongoose";
 import { Product } from "../models/product.model.js";
-import { User } from "../models/user.model.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
-import { uploadToCloudinary } from "../utils/uploadToCloudinary.js";
+import { uploadImage } from "../utils/uploadImage.js";
+
+const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const exactMatch = (value) => ({ $regex: new RegExp(`^${escapeRegex(value)}$`, "i") });
+
+const parseList = (value, field) => {
+  if (value === undefined) return undefined;
+  if (Array.isArray(value)) return value.map(String);
+  if (typeof value !== "string") throw new ApiError(400, `Invalid ${field} format`);
+  const trimmed = value.trim();
+  if (trimmed.startsWith("[")) {
+    try {
+      return JSON.parse(trimmed).map(String);
+    } catch {
+      throw new ApiError(400, `Invalid ${field} format`);
+    }
+  }
+  return trimmed.split(",").map((item) => item.trim()).filter(Boolean);
+};
+
+const parseCategory = (category) => {
+  let parsed;
+  try {
+    parsed = typeof category === "string" ? JSON.parse(category) : category;
+  } catch {
+    throw new ApiError(400, "Invalid category format");
+  }
+  if (!parsed?.name || !parsed?.type) {
+    throw new ApiError(400, "Category name and type are required");
+  }
+  return { name: parsed.name, type: parsed.type };
+};
+
+const parseNumber = (value, field) => {
+  const number = Number(value);
+  if (value === "" || value === null || !Number.isFinite(number) || number < 0) {
+    throw new ApiError(400, `${field} must be a non-negative number`);
+  }
+  return number;
+};
+
+const assertValidId = (productId) => {
+  if (!mongoose.Types.ObjectId.isValid(productId)) {
+    throw new ApiError(400, "Invalid product ID");
+  }
+};
 
 const addProduct = asyncHandler(async (req, res) => {
   const { description, name, price, stock, color, size, category } = req.body;
 
-  if ([description, name, price, stock].some(field => !field || field.trim() === "")) {
+  if ([description, name].some((field) => typeof field !== "string" || field.trim() === "")) {
     throw new ApiError(400, "All fields are required");
   }
 
-  let parsedCategory;
-  try {
-    parsedCategory = typeof category === "string" ? JSON.parse(category) : category;
-  } catch {
-    throw new ApiError(400, "Invalid category format");
-  }
+  if (!req.file) throw new ApiError(400, "Product image file is required");
 
-  if (!parsedCategory?.name || !parsedCategory?.type) {
-    throw new ApiError(400, "Category name and type are required");
-  }
-
-  const file = req.file;
-  if (!file) throw new ApiError(400, "Product image file is required");
-
-  const base64Data = Buffer.from(file.buffer).toString("base64");
-  const fileUri = `data:${file.mimetype};base64,${base64Data}`;
-
-  const uploadResult = await uploadToCloudinary(fileUri, file.originalname);
-  if (!uploadResult.success) throw new ApiError(500, "Error uploading image");
-
-  const newProduct = await Product.create({
+  const product = await Product.create({
     name,
     description,
-    productImage: uploadResult.result?.secure_url,
-    price,
-    stock,
-    category: parsedCategory,
+    productImage: await uploadImage(req.file),
+    price: parseNumber(price, "price"),
+    stock: parseNumber(stock, "stock"),
+    category: parseCategory(category),
     owner: req.user._id,
-    color: color ? JSON.parse(color) : [],
-    size: size ? JSON.parse(size) : [],
+    color: parseList(color, "color") || [],
+    size: parseList(size, "size") || [],
   });
 
-  const createdProduct = await Product.findById(newProduct._id);
-  res.status(201).json(new ApiResponse(200, createdProduct, "Product added successfully"));
+  res.status(201).json(new ApiResponse(201, product, "Product added successfully"));
 });
 
 const getProductsByCategoryType = asyncHandler(async (req, res) => {
   const { selectedCategory } = req.params;
-  const products = await Product.find({ "category.type": selectedCategory });
-
-  if (!products.length) throw new ApiError(404, "No product found");
+  const match = exactMatch(selectedCategory);
+  const products = await Product.find({ $or: [{ "category.type": match }, { "category.name": match }] });
 
   res.status(200).json(new ApiResponse(200, products, `Products of '${selectedCategory}' fetched`));
 });
 
 const getProductById = asyncHandler(async (req, res) => {
   const { productId } = req.params;
-
-  if (!mongoose.Types.ObjectId.isValid(productId)) {
-    throw new ApiError(400, "Invalid product ID");
-  }
+  assertValidId(productId);
 
   const product = await Product.findById(productId);
   if (!product) throw new ApiError(404, "Product not found");
 
   res.status(200).json(new ApiResponse(200, product, `Product '${productId}' fetched`));
 });
+
 const getAllProducts = asyncHandler(async (req, res) => {
-  try {
-    const page = parseInt(req.query.page) || 1;
-    const perPage = parseInt(req.query.perPage) || 12;
-    const sortDirection = req.query.sort === "asc" ? 1 : -1;
+  const page = Math.max(parseInt(req.query.page) || 1, 1);
+  const perPage = Math.min(Math.max(parseInt(req.query.perPage) || 12, 1), 100);
+  const sortDirection = req.query.sort === "asc" ? 1 : -1;
 
-    const query = {};
+  const query = {};
 
-    if (req.query.categoryName) {
-      query["category.name"] = { $regex: new RegExp(`^${req.query.categoryName}$`, "i") };
-    }
-
-    if (req.query.categoryType) {
-      query["category.type"] = { $regex: new RegExp(`^${req.query.categoryType}$`, "i") };
-    }
-
-    const products = await Product.find(query)
-      .sort({ createdAt: sortDirection })
-      .skip((page - 1) * perPage)
-      .limit(perPage);
-
-    const totalProducts = await Product.countDocuments(query);
-
-    res.status(200).json({
-      success: true,
-      products,
-      totalProducts,
-    });
-  } catch (error) {
-    console.error("Error in getAllProducts:", error);
-    res.status(500).json({ error: "Internal Server Error" });
+  if (req.query.categoryName) {
+    query["category.name"] = exactMatch(req.query.categoryName);
   }
+
+  if (req.query.categoryType) {
+    query["category.type"] = exactMatch(req.query.categoryType);
+  }
+
+  const products = await Product.find(query)
+    .sort({ createdAt: sortDirection })
+    .skip((page - 1) * perPage)
+    .limit(perPage);
+
+  const totalProducts = await Product.countDocuments(query);
+
+  res.status(200).json({
+    success: true,
+    products,
+    totalProducts,
+  });
 });
-
-// const getAllProducts = asyncHandler(async (req, res) => {
-//   const page = parseInt(req.query.page) || 1;
-//   const perPage = parseInt(req.query.perPage) || 9;
-//   const sortDirection = req.query.sort === "asc" ? 1 : -1;
-
-//   const query = {};
-//   if (req.query.categoryName) query["category.name"] = req.query.categoryName;
-//   if (req.query.categoryType) query["category.type"] = req.query.categoryType;
-
-//   const products = await Product.find(query)
-//     .sort({ createdAt: sortDirection })
-//     .skip((page - 1) * perPage)
-//     .limit(perPage);
-
-//   const totalProducts = await Product.countDocuments(query);
-
-//   res.status(200).json({ success: true, products, totalProducts });
-// });
 
 const searchProducts = asyncHandler(async (req, res) => {
   const { searchTerm, sort, category } = req.query;
   const query = {};
 
   if (searchTerm) {
+    const pattern = { $regex: escapeRegex(searchTerm), $options: "i" };
     query.$or = [
-      { name: { $regex: searchTerm, $options: 'i' } },
-      { 'category.name': { $regex: searchTerm, $options: 'i' } }
+      { name: pattern },
+      { "category.name": pattern },
+      { "category.type": pattern },
     ];
   }
-  if (category) query["category.name"] = category;
+  if (category) {
+    const match = exactMatch(category);
+    const categoryFilter = { $or: [{ "category.name": match }, { "category.type": match }] };
+    if (query.$or) {
+      query.$and = [{ $or: query.$or }, categoryFilter];
+      delete query.$or;
+    } else {
+      Object.assign(query, categoryFilter);
+    }
+  }
 
   let findQuery = Product.find(query);
-  if (sort === 'asc' || sort === 'desc') {
-    findQuery = findQuery.sort({ createdAt: sort === 'asc' ? 1 : -1 });
+  if (sort === "asc" || sort === "desc") {
+    findQuery = findQuery.sort({ createdAt: sort === "asc" ? 1 : -1 });
   }
 
   const products = await findQuery.exec();
@@ -516,51 +154,41 @@ const searchProducts = asyncHandler(async (req, res) => {
 });
 
 const updateProduct = asyncHandler(async (req, res) => {
-  const user = await User.findById(req.user._id);
-  if (!user || !user.isAdmin) throw new ApiError(403, "Unauthorized");
-
   const { productId } = req.params;
-
-  if (!mongoose.Types.ObjectId.isValid(productId)) {
-    throw new ApiError(400, "Invalid product ID");
-  }
+  assertValidId(productId);
 
   const product = await Product.findById(productId);
   if (!product) throw new ApiError(404, "Product not found");
 
-  const { description, name, price, stock, color, size } = req.body;
+  const { description, name, price, stock, color, size, category } = req.body;
   const updateFields = {};
 
   if (description !== undefined) updateFields.description = description;
   if (name !== undefined) updateFields.name = name;
-  if (price !== undefined) updateFields.price = price;
-  if (stock !== undefined) updateFields.stock = stock;
-  if (color !== undefined) updateFields.color = color;
-  if (size !== undefined) updateFields.size = size;
-
+  if (price !== undefined) updateFields.price = parseNumber(price, "price");
+  if (stock !== undefined) updateFields.stock = parseNumber(stock, "stock");
+  if (color !== undefined) updateFields.color = parseList(color, "color");
+  if (size !== undefined) updateFields.size = parseList(size, "size");
+  if (category !== undefined) updateFields.category = parseCategory(category);
   if (req.file) {
-    const fileUri = `data:${req.file.mimetype};base64,${Buffer.from(req.file.buffer).toString("base64")}`;
-    const uploadResult = await uploadToCloudinary(fileUri, req.file.originalname);
-
-    if (!uploadResult.success) throw new ApiError(500, "Image upload failed");
-    updateFields.productImage = uploadResult.result?.secure_url;
+    updateFields.productImage = await uploadImage(req.file);
+  } else if (typeof req.body.productImage === "string" && /^https?:\/\//.test(req.body.productImage)) {
+    updateFields.productImage = req.body.productImage.trim();
   }
 
   if (!Object.keys(updateFields).length) throw new ApiError(400, "No fields to update");
 
-  const updatedProduct = await Product.findByIdAndUpdate(productId, { $set: updateFields }, { new: true });
+  const updatedProduct = await Product.findByIdAndUpdate(
+    productId,
+    { $set: updateFields },
+    { new: true, runValidators: true }
+  );
   res.status(200).json(new ApiResponse(200, updatedProduct, "Product updated successfully"));
 });
 
 const deleteProduct = asyncHandler(async (req, res) => {
-  const user = await User.findById(req.user._id);
-  if (!user || !user.isAdmin) throw new ApiError(403, "Unauthorized");
-
   const { productId } = req.params;
-
-  if (!mongoose.Types.ObjectId.isValid(productId)) {
-    throw new ApiError(400, "Invalid product ID");
-  }
+  assertValidId(productId);
 
   const deletedProduct = await Product.findByIdAndDelete(productId);
   if (!deletedProduct) throw new ApiError(404, "Product not found");
@@ -569,12 +197,12 @@ const deleteProduct = asyncHandler(async (req, res) => {
 });
 
 const countProducts = asyncHandler(async (req, res) => {
-  const user = await User.findById(req.user._id);
-  if (!user || !user.isAdmin) throw new ApiError(403, "Unauthorized");
-
-  const menCount = await Product.countDocuments({ 'category.type': 'Men' });
-  const womenCount = await Product.countDocuments({ 'category.type': 'Women' });
-  const kidsCount = await Product.countDocuments({ 'category.type': 'Kids' });
+  const countByType = (group) => Product.countDocuments({ "category.name": exactMatch(group) });
+  const [menCount, womenCount, kidsCount] = await Promise.all([
+    countByType("Men"),
+    countByType("Women"),
+    countByType("Kids"),
+  ]);
 
   const total = menCount + womenCount + kidsCount;
   const percent = (count) => total > 0 ? Math.round((count / total) * 100) : 0;
@@ -585,6 +213,12 @@ const countProducts = asyncHandler(async (req, res) => {
       men: percent(menCount),
       women: percent(womenCount),
       kids: percent(kidsCount),
+    },
+    totals: {
+      men: menCount,
+      women: womenCount,
+      kids: kidsCount,
+      all: await Product.estimatedDocumentCount(),
     },
   });
 });

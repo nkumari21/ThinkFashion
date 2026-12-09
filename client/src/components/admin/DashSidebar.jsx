@@ -1,197 +1,63 @@
-import { Sidebar } from "flowbite-react";
-import { HiUser, HiArrowSmRight, HiDocumentText, HiOutlineUserGroup, HiChartPie, HiAnnotation } from "react-icons/hi";
-import { MdOutlineProductionQuantityLimits } from "react-icons/md";
-import { RiMoneyDollarCircleLine } from "react-icons/ri";
-import { IoIosAddCircleOutline } from "react-icons/io";
-import { MdPayment } from "react-icons/md";
-import { useEffect, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import React from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
+import { HiArrowSmRight, HiChartPie, HiUser } from "react-icons/hi";
+import { MdPayment } from "react-icons/md";
 import { signOut } from "../../redux/user/userSlice";
+import { apiFetch } from "../../utils/api";
 
-const DashSidebar = () => {
-  const location = useLocation();
-  const [tab, setTab] = useState("");
-  const { currentUser, accessToken } = useSelector((state) => state.user);
-  const navigate = useNavigate();
+const itemBase =
+  "flex shrink-0 items-center gap-3 whitespace-nowrap rounded-full px-4 py-2.5 text-sm font-medium transition-colors md:rounded-lg";
+const itemIdle =
+  "text-gray-600 hover:bg-gray-100 hover:text-ink dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white";
+const itemActive = "bg-ink text-white dark:bg-white dark:text-ink";
+
+const DashSidebar = ({ tab }) => {
+  const { currentUser } = useSelector((state) => state.user);
   const dispatch = useDispatch();
+  const navigate = useNavigate();
 
-  useEffect(() => {
-    const urlParams = new URLSearchParams(location.search);
-    const tabFromUrl = urlParams.get("tab");
-    if (tabFromUrl) {
-      setTab(tabFromUrl);
-    }
-  }, [location.search]);
-
-  // const handleSignOut =async () => {
-  //   try {
-  //     const response = await fetch("https://e-commerce-app-pearl-six.vercel.app/api/users/logout", {
-  //       method: "POST",
-  //       headers: {
-  //         Authorization: `Bearer ${accessToken}`, // Include the access token in the request headers
-  //       }, // Adjust the method as needed
-  //       // Add any required headers or options
-  //     });
-
-  //     if (response.ok) {
-  //       dispatch(signOut());
-  //       navigate("/login")
-  //     } else {
-  //       throw new Error("Failed to sign out");
-  //     }
-  //   } catch (error) {
-  //     console.log(error);
-  //     // Optionally display an error message to the user
-  //   }
-  // };
-  // const handleSignOut = async () => {
-  //   try {
-  //     const response = await fetch("http://localhost:8000/api/users/logout", {
-  //       method: "POST",
-  //       headers: {
-  //         Authorization: `Bearer ${accessToken}`,
-  //         "Content-Type": "application/json",
-  //       },
-  //       credentials: "include", // ✅ Ensure cookies are sent
-  //     });
-  
-  //     if (response.ok) {
-  //       dispatch(signOut());
-  //       navigate("/login");
-  //     } else {
-  //       throw new Error("Failed to sign out");
-  //     }
-  //   } catch (error) {
-  //     console.log(error);
-  //     alert("Logout failed");
-  //   }
-  // };
-  
   const handleSignOut = async () => {
-    try {
-      const response = await fetch("http://localhost:8000/api/users/logout", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${accessToken}`, // ✅ Must include token
-        },
-        credentials: "include", // ✅ Include cookies
-      });
-      
-  
-      if (response.ok) {
-        dispatch(signOut());
-        navigate("/login");
-      } else {
-        throw new Error("Failed to sign out");
-      }
-    } catch (error) {
-      console.error("Logout error:", error.message);
-    }
+    await apiFetch("/api/users/logout", { method: "POST" }).catch(() => null);
+    dispatch(signOut());
+    navigate("/login");
   };
-  
+
+  const items = currentUser?.isAdmin
+    ? [
+        { to: "/admin", label: "Admin panel", icon: HiChartPie, active: false },
+        { to: "/dashboard?tab=profile", label: "Profile", icon: HiUser, active: tab === "profile" },
+      ]
+    : [
+        { to: "/dashboard?tab=profile", label: "Profile", icon: HiUser, active: tab === "profile" },
+        { to: "/dashboard?tab=orders", label: "Your Orders", icon: MdPayment, active: tab !== "profile" },
+      ];
 
   return (
-    <Sidebar className="w-full md:w-60">
-      <Sidebar.Items>
-        <Sidebar.ItemGroup className="flex flex-col gap-1">
-        {currentUser && currentUser.isAdmin && (
-            <Link to='/dashboard?tab=dash'>
-              <Sidebar.Item
-                active={tab === 'dash' || !tab}
-                icon={HiChartPie}
-                as='div'
-              >
-                Dashboard
-              </Sidebar.Item>
-            </Link>
-          )}
-          <Link to="/dashboard?tab=profile">
-            <Sidebar.Item
-              active={tab === "profile"}
-              icon={HiUser}
-              label={currentUser.isAdmin ? "Admin" : "User"}
-              labelColor="dark"
-              as="div"
-            >
-              Profile
-            </Sidebar.Item>
-          </Link>
-          {currentUser.isAdmin && (
-            <Link to="/dashboard?tab=products">
-              <Sidebar.Item
-                active={tab === "products"}
-                icon={MdOutlineProductionQuantityLimits}
-                as="div"
-              >
-                Products
-              </Sidebar.Item>
-            </Link>
-          )}
-          {currentUser.isAdmin && (
-            <Link to="/dashboard?tab=addproduct">
-              <Sidebar.Item
-                active={tab === "addproduct"}
-                icon={IoIosAddCircleOutline}
-                as="div"
-              >
-                Add Product
-              </Sidebar.Item>
-            </Link>
-          )}
-          {currentUser.isAdmin && (
-            <Link to="/dashboard?tab=transaction">
-              <Sidebar.Item
-                active={tab === "transaction"}
-                icon={RiMoneyDollarCircleLine}
-                as="div"
-              >
-                Transaction
-              </Sidebar.Item>
-            </Link>
-          )}
-          {currentUser.isAdmin && (
-            <Link to="/dashboard?tab=users">
-              <Sidebar.Item
-                active={tab === "users"}
-                icon={HiOutlineUserGroup}
-                as="div"
-              >
-                Users
-              </Sidebar.Item>
-            </Link>
-          )}
-          {currentUser.isAdmin && (
-            <Link to="/dashboard?tab=comments">
-              <Sidebar.Item
-                active={tab === "comments"}
-                icon={HiAnnotation}
-                as="div"
-              >
-                Comments
-              </Sidebar.Item>
-            </Link>
-          )}
-          {!currentUser.isAdmin && (
-            <Link to="/dashboard?tab=clientOrder">
-              <Sidebar.Item
-                active={tab === "clientOrder"}
-                icon={MdPayment}
-                as="div"
-              >
-                Your Order
-              </Sidebar.Item>
-            </Link>
-          )}
-          <Sidebar.Item icon={HiArrowSmRight}
-           className="cursor-pointer"
-           onClick={handleSignOut}
-           >
-            Sign Out
-          </Sidebar.Item>
-        </Sidebar.ItemGroup>
-      </Sidebar.Items>
-    </Sidebar>
+    <nav
+      aria-label="Account"
+      className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-none sm:mx-0 sm:px-0 md:flex-col md:gap-1 md:rounded-2xl md:border md:border-gray-200 md:bg-gray-50 md:p-2 md:dark:border-gray-800 md:dark:bg-gray-900"
+    >
+      {items.map((item) => (
+        <Link
+          key={item.to}
+          to={item.to}
+          aria-current={item.active ? "page" : undefined}
+          className={`${itemBase} ${item.active ? itemActive : `${itemIdle} border border-gray-200 dark:border-gray-800 md:border-0`}`}
+        >
+          <item.icon className="h-5 w-5 shrink-0" />
+          {item.label}
+        </Link>
+      ))}
+      <button
+        type="button"
+        onClick={handleSignOut}
+        className={`${itemBase} border border-gray-200 text-gray-600 hover:bg-red-50 hover:text-red-600 dark:border-gray-800 dark:text-gray-300 dark:hover:bg-red-950/40 dark:hover:text-red-400 md:mt-1 md:border-0`}
+      >
+        <HiArrowSmRight className="h-5 w-5 shrink-0" />
+        Sign Out
+      </button>
+    </nav>
   );
 };
 

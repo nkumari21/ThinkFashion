@@ -2,6 +2,7 @@ import { createSlice } from "@reduxjs/toolkit";
 
 const initialState = {
   currentUser: null,
+  accessToken: null,
   loading: false,
   error: false,
 };
@@ -12,6 +13,7 @@ const userSlice = createSlice({
   reducers: {
     signInStart: (state) => {
       state.loading = true;
+      state.error = false;
     },
     signInSuccess: (state, action) => {
       state.currentUser = action.payload.user;
@@ -45,6 +47,10 @@ const userSlice = createSlice({
       state.loading = false;
       state.error = action.payload;
     },
+    clearAuthStatus: (state) => {
+      state.loading = false;
+      state.error = false;
+    },
     deleteUserStart: (state) => {
       state.loading = true;
       state.error = null;
@@ -65,16 +71,17 @@ const userSlice = createSlice({
 
 
 export const {
-    signInStart,
-    signInSuccess,
-    signInFailure,
-    signOut,
-    updateStart,
-    updateSuccess,
-    updateFailure,
-    deleteUserStart,
-    deleteUserSuccess,
-    deleteUserFailure
-  } = userSlice.actions;
-  
-  export default userSlice.reducer;
+  signInStart,
+  signInSuccess,
+  signInFailure,
+  signOut,
+  updateStart,
+  updateSuccess,
+  updateFailure,
+  deleteUserStart,
+  deleteUserSuccess,
+  deleteUserFailure,
+  clearAuthStatus,
+} = userSlice.actions;
+
+export default userSlice.reducer;

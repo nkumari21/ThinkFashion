@@ -1,202 +1,150 @@
-import { Alert, Button, Modal, Textarea } from "flowbite-react";
+import { Alert, Button, Modal } from "flowbite-react";
 import React, { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { Link, useNavigate } from "react-router-dom";
-import Comment from "./Comment";
 import { HiOutlineExclamationCircle } from "react-icons/hi";
+import { FaUserCircle } from "react-icons/fa";
+import Comment from "./Comment";
+import { apiJson, assetUrl } from "../../utils/api";
 
 const CommentSection = ({ productId }) => {
-  //console.log(productId);
-  const { currentUser, accessToken } = useSelector((state) => state.user);
+  const { currentUser } = useSelector((state) => state.user);
   const [comment, setComment] = useState("");
   const [commentError, setCommentError] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
   const [comments, setComments] = useState([]);
   const [showModal, setShowModal] = useState(false);
   const [commentToDelete, setCommentToDelete] = useState(null);
   const navigate = useNavigate();
 
+  useEffect(() => {
+    let active = true;
+    apiJson(`/api/comment/getProductComment/${productId}`)
+      .then((data) => active && setComments(Array.isArray(data.data) ? data.data : []))
+      .catch(() => active && setComments([]));
+    return () => {
+      active = false;
+    };
+  }, [productId]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (comment.length > 200) {
+    const content = comment.trim();
+    if (!content || content.length > 200) return;
+    setSubmitting(true);
+    setCommentError(null);
+    try {
+      const data = await apiJson(`/api/comment/addComment/${productId}`, {
+        method: "POST",
+        body: { content },
+      });
+      setComments((prev) => [data.data, ...prev]);
+      setComment("");
+    } catch (err) {
+      setCommentError(err.message || "Could not post your comment.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleLike = async (commentId) => {
+    if (!currentUser) {
+      navigate("/login", { state: { from: `/product/${productId}` } });
       return;
     }
     try {
-      const res = await fetch(
-        `http://localhost:8000/api/comment/addComment/${productId}`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: accessToken ? `Bearer ${accessToken}` : "",
-          },
-          body: JSON.stringify({
-            content: comment,
-          }),
-        }
+      const { data } = await apiJson(`/api/comment/likeComment/${commentId}`, { method: "PUT" });
+      setComments((prev) =>
+        prev.map((c) => (c._id === commentId ? { ...c, likes: data.likes, numberOfLikes: data.likes.length } : c))
       );
-      const data = await res.json();
-      if (res.ok) {
-        setComments([...comments, data.data]);
-        setComment("");
-        setCommentError(null);
-      }
-    } catch (error) {
-      setCommentError(error.message);
+    } catch (err) {
+      setCommentError(err.message);
     }
   };
 
-  useEffect(() => {
-    const getComments = async () => {
-      try {
-        const res = await fetch(
-          `http://localhost:8000/api/comment/getProductComment/${productId}`
-        );
-        if (res.ok) {
-          const data = await res.json();
-          setComments(data.data);
-        }
-      } catch (error) {
-        console.log(error.message);
-      }
-    };
-    getComments();
-  }, [productId]);
-
-  const handleLike = async (commentId) => {
-    try {
-      if (!currentUser) {
-        navigate("/login");
-        return;
-      }
-      const res = await fetch(
-        `http://localhost:8000/api/comment/likeComment/${commentId}`,
-        {
-          method: "PUT",
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-          },
-        }
-      );
-
-      if (res.ok) {
-        const com = await res.json();
-        const data = com.data;
-        setComments(
-          comments.map((comment) =>
-            comment._id === commentId
-              ? {
-                  ...comment,
-                  likes: data.likes,
-                  numberOfLikes: data.likes.length,
-                }
-              : comment
-          )
-        );
-      }
-    } catch (error) {
-      console.log(error.message);
-    }
-  };
-
-  const handleEdit = async (comment, editedContent) => {
-    setComments(
-      comments.map((c) =>
-        c._id === comment._id ? { ...c, content: editedContent } : c
-      )
-    );
+  const handleEdit = (edited, editedContent) => {
+    setComments((prev) => prev.map((c) => (c._id === edited._id ? { ...c, content: editedContent } : c)));
   };
 
   const handleDelete = async (commentId) => {
     setShowModal(false);
     try {
-      if (!currentUser) {
-        navigate("/login");
-        return;
-      }
-      const res = await fetch(
-        `http://localhost:8000/api/comment/deleteComment/${commentId}`,
-        {
-          method: "DELETE",
-          headers: {
-            Authorization: accessToken ? `Bearer ${accessToken}` : "",
-          },
-        }
-      );
-      if (res.ok) {
-        const data = await res.json();
-        setComments(comments.filter((comment) => comment._id !== commentId));
-      }
-    } catch (error) {
-      console.log(error.message);
+      await apiJson(`/api/comment/deleteComment/${commentId}`, { method: "DELETE" });
+      setComments((prev) => prev.filter((c) => c._id !== commentId));
+    } catch (err) {
+      setCommentError(err.message || "Could not delete the comment.");
     }
   };
 
   return (
-    <div className="max-w-2xl mx-auto w-full p-3">
+    <section id="reviews" className="w-full">
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <p className="eyebrow">Community</p>
+          <h2 className="mt-2 font-display text-2xl font-bold text-ink dark:text-white sm:text-3xl">Reviews</h2>
+        </div>
+        {comments.length > 0 && (
+          <span className="rounded-full border border-gray-300 px-3 py-1 text-xs font-semibold text-gray-600 dark:border-gray-700 dark:text-gray-300">
+            {comments.length} {comments.length === 1 ? "review" : "reviews"}
+          </span>
+        )}
+      </div>
+
       {currentUser ? (
-        <div className="flex items-center gap-3 my-5 text-gray-500 text-sm">
-          <p>Signed in as:</p>
-          <img
-            className="h-8 w-8 object-cover rounded-full"
-            src={currentUser?.avatar || ""}
-            alt=""
-          />
-          <Link
-            to={"/dashboard?tab=profile"}
-            className="text-xs text-cyan-600 hover:underline"
-          >
-            @{currentUser.username}
-          </Link>
-        </div>
-      ) : (
-        <div className="text-sm text-teal-500 my-5 flex gap-1">
-          You must be signed in to comment.
-          <Link className="text-blue-500 hover:underline" to={"/login"}>
-            Sign In
-          </Link>
-        </div>
-      )}
-      {currentUser && (
         <form
           onSubmit={handleSubmit}
-          className="border border-teal-500 rounded-md p-3"
+          className="mt-6 rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900 sm:p-5"
         >
-          <Textarea
-            placeholder="Add a comment..."
+          <div className="mb-3 flex items-center gap-3 text-sm text-gray-500 dark:text-gray-400">
+            {currentUser.avatar ? (
+              <img className="h-8 w-8 rounded-full object-cover" src={assetUrl(currentUser.avatar)} alt="" />
+            ) : (
+              <FaUserCircle className="h-8 w-8 text-gray-300 dark:text-gray-600" />
+            )}
+            <span>
+              Posting as{" "}
+              <Link to="/dashboard?tab=profile" className="font-semibold text-ink hover:underline dark:text-white">
+                @{currentUser.username}
+              </Link>
+            </span>
+          </div>
+          <textarea
+            placeholder="Share your thoughts on fit, fabric and style..."
             rows="3"
-            maxLength="200"
+            maxLength={200}
             onChange={(e) => setComment(e.target.value)}
             value={comment}
+            aria-label="Write a review"
+            className="block w-full resize-none rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm text-ink placeholder:text-gray-400 focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100 dark:focus:border-white dark:focus:ring-white"
           />
-          <div className="flex justify-between items-center mt-5">
-            <p className="text-gray-500 text-xs">
-              {200 - comment.length} characters remaining
-            </p>
-            <Button outline gradientDuoTone="purpleToBlue" type="submit">
-              Submit
-            </Button>
+          <div className="mt-3 flex items-center justify-between gap-3">
+            <p className="text-xs text-gray-500 dark:text-gray-400">{200 - comment.length} characters left</p>
+            <button type="submit" className="tf-btn min-h-[40px] px-5 text-xs disabled:cursor-not-allowed disabled:opacity-50" disabled={submitting || !comment.trim()}>
+              {submitting ? "Posting..." : "Post review"}
+            </button>
           </div>
-          {commentError && (
-            <Alert color="failure" className="mt-5">
-              {commentError}
-            </Alert>
-          )}
         </form>
+      ) : (
+        <div className="mt-6 flex flex-col items-start gap-3 rounded-2xl bg-cream p-5 text-sm text-gray-700 dark:bg-gray-900 dark:text-gray-300 sm:flex-row sm:items-center sm:justify-between">
+          <p>Sign in to share your review of this piece.</p>
+          <Link className="tf-btn-outline min-h-[40px] px-5 text-xs" to="/login" state={{ from: `/product/${productId}` }}>
+            Sign in
+          </Link>
+        </div>
+      )}
+      {commentError && (
+        <Alert color="failure" className="mt-4">
+          {commentError}
+        </Alert>
       )}
       {comments.length === 0 ? (
-        <p className="text-sm my-5">No comments yet!</p>
+        <p className="mt-8 text-sm text-gray-500 dark:text-gray-400">No reviews yet. Be the first to share your thoughts.</p>
       ) : (
-        <>
-          <div className="text-sm my-5 flex items-center gap-1">
-            <p>Comments</p>
-            <div className="border border-gray-400 py-1 px-2 rounded-sm">
-              <p>{comments.length}</p>
-            </div>
-          </div>
-          {comments.map((comment) => (
+        <div className="mt-6 divide-y divide-gray-200 dark:divide-gray-800">
+          {comments.map((c) => (
             <Comment
-              key={comment._id}
-              comment={comment}
+              key={c._id}
+              comment={c}
               onLike={handleLike}
               onEdit={handleEdit}
               onDelete={(commentId) => {
@@ -205,27 +153,17 @@ const CommentSection = ({ productId }) => {
               }}
             />
           ))}
-        </>
+        </div>
       )}
-      <Modal
-        show={showModal}
-        onClose={() => setShowModal(false)}
-        popup
-        size="md"
-      >
+      <Modal show={showModal} onClose={() => setShowModal(false)} popup size="md">
         <Modal.Header />
         <Modal.Body>
           <div className="text-center">
-            <HiOutlineExclamationCircle className="h-14 w-14 text-gray-400 dark:text-gray-200 mb-4 mx-auto" />
-            <h3 className="mb-5 text-lg text-gray-500 dark:text-gray-400">
-              Are you sure you want to delete this comment?
-            </h3>
+            <HiOutlineExclamationCircle className="mx-auto mb-4 h-14 w-14 text-gray-400 dark:text-gray-200" />
+            <h3 className="mb-5 text-lg text-gray-500 dark:text-gray-400">Are you sure you want to delete this comment?</h3>
             <div className="flex justify-center gap-4">
-              <Button
-                color="failure"
-                onClick={() => handleDelete(commentToDelete)}
-              >
-                Yes, I'm sure
+              <Button color="failure" onClick={() => handleDelete(commentToDelete)}>
+                Yes, I&apos;m sure
               </Button>
               <Button color="gray" onClick={() => setShowModal(false)}>
                 No, cancel
@@ -234,7 +172,7 @@ const CommentSection = ({ productId }) => {
           </div>
         </Modal.Body>
       </Modal>
-    </div>
+    </section>
   );
 };
 

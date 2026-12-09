@@ -1,12 +1,11 @@
-// authMiddleware.js
-const authMiddleware = (store) => (next) => (action) => {
-  if (action.type === "user/signInSuccess") {
-    const { token } = action.payload;
-    localStorage.setItem("accessToken", token); // Save the token to local storage
+const authMiddleware = () => (next) => (action) => {
+  if (action.type === "user/signInSuccess" || action.type === "user/updateSuccess") {
+    const token = action.payload?.accessToken;
+    if (token) localStorage.setItem("accessToken", token);
   }
 
-  if (action.type === "user/signOut") {
-    localStorage.removeItem("accessToken"); // Remove the token from local storage upon sign-out
+  if (action.type === "user/signOut" || action.type === "user/deleteUserSuccess") {
+    localStorage.removeItem("accessToken");
   }
 
   return next(action);

@@ -1,42 +1,32 @@
-import React, { useEffect, useState } from 'react'
-import ImageCard from '../card/ImageCard'
+import React from "react";
+import ImageCard from "../card/ImageCard";
+import SectionHeading from "./SectionHeading";
+import useProducts from "../../hooks/useProducts";
 
 const UniqueCollection = () => {
+  const { products } = useProducts("/api/product/all?categoryName=Unique&perPage=6");
 
-  const [products, setProducts] = useState([]);
-
-  useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        const response = await fetch("http://localhost:8000/api/product/all?categoryName=Unique");
-        if (!response.ok) {
-          throw new Error("Failed to fetch products");
-        }
-        const data = await response.json();
-        setProducts(data.products);
-      } catch (error) {
-        console.error("Error fetching products:", error);
-      }
-    };
-
-    fetchProducts();
-  }, []);
+  if (products.length === 0) return null;
 
   return (
-    <div className="bg-white w-full font-sans p-10 dark:bg-darkPurple dark:text-gray-50">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center max-w-xl mx-auto">
-            <h2 className="text-3xl font-extrabold  inline-block font-serif">Unique Collection</h2>
-            <p className="text-sm mt-6 dark:text-gray-200 font-serif">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Duis accumsan, nunc et tempus blandit, metus mi consectetur felis turpis vitae ligula.</p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-12 max-md:max-w-lg mx-auto">
+    <section className="w-full bg-white px-4 py-14 dark:bg-gray-950 sm:px-6 lg:py-20">
+      <div className="mx-auto max-w-7xl">
+        <SectionHeading
+          center
+          eyebrow="One of a kind"
+          title="The unique collection"
+          description="Statement pieces picked for those who like to stand out."
+        />
+        <div className="-mx-4 mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 lg:grid-cols-3">
           {products.map((product) => (
-              <ImageCard key={product._id} product={product} />
-            ))}
-          </div>
+            <div key={product._id} className="w-[78%] shrink-0 snap-start sm:w-auto">
+              <ImageCard product={product} />
+            </div>
+          ))}
         </div>
       </div>
-  )
-}
+    </section>
+  );
+};
 
-export default UniqueCollection
+export default UniqueCollection;

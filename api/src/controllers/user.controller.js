@@ -1,10 +1,20 @@
+import crypto from "crypto";
+import jwt from "jsonwebtoken";
+import { config } from "../config/env.js";
 import { User } from "../models/user.model.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
-import { uploadOnCloudinary } from "../utils/cloudinary.js";
-import { uploadToCloudinary } from "../utils/uploadToCloudinary.js";
+import { uploadImage } from "../utils/uploadImage.js";
+import { verifyFirebaseIdToken } from "../utils/verifyFirebaseToken.js";
 
+const cookieOptions = {
+  httpOnly: true,
+  secure: config.isProduction,
+  sameSite: config.isProduction ? "none" : "lax",
+};
+
+const isBlank = (value) => typeof value !== "string" || value.trim() === "";
 
 const generateAccessAndRefreshTokens = async (userId) => {
   try {
@@ -24,275 +34,202 @@ const generateAccessAndRefreshTokens = async (userId) => {
   }
 };
 
+const sendAuthResponse = async (res, user, statusCode, message) => {
+  const { accessToken, refreshToken } = await generateAccessAndRefreshTokens(user._id);
+  const loggedInUser = await User.findById(user._id).select("-password -refreshToken");
+
+  return res
+    .status(statusCode)
+    .cookie("accessToken", accessToken, cookieOptions)
+    .cookie("refreshToken", refreshToken, cookieOptions)
+    .json(
+      new ApiResponse(
+        statusCode,
+        {
+          user: loggedInUser,
+          accessToken,
+          refreshToken,
+        },
+        message
+      )
+    );
+};
+
 const registerUser = asyncHandler(async (req, res) => {
-  // get user details from frontend
-  // validation - not empty
-  // check if user already exists: username, email
-  // check for images, check for avatar
-  // upload them to cloudinary, avatar
-  // create user object - create entry in db
-  // remove password and refresh token field from response
-  // check for user creation
-  // return res
-
   const { fullName, email, username, password } = req.body;
-  //console.log("email: ", email);
 
-  if (
-    [fullName, email, username, password].some((field) => field?.trim() === "")
-  ) {
+  if ([fullName, email, username, password].some(isBlank)) {
     throw new ApiError(400, "All fields are required");
   }
 
+  if (password.length < 6) {
+    throw new ApiError(400, "Password must be at least 6 characters");
+  }
+
+  const normalizedEmail = email.trim().toLowerCase();
+  const normalizedUsername = username.trim().toLowerCase();
+
   const existedUser = await User.findOne({
-    $or: [{ username }, { email }],
+    $or: [{ username: normalizedUsername }, { email: normalizedEmail }],
   });
 
   if (existedUser) {
     throw new ApiError(409, "User with email or username already exists");
   }
-  //console.log(req.files);
 
   const user = await User.create({
     fullName,
-    email,
+    email: normalizedEmail,
     password,
-    username: username.toLowerCase(),
+    username: normalizedUsername,
   });
 
   const createdUser = await User.findById(user._id).select(
     "-password -refreshToken"
   );
 
-  if (!createdUser) {
-    throw new ApiError(500, "Something went wrong while registering the user");
-  }
-
   return res
     .status(201)
-    .json(new ApiResponse(200, createdUser, "User registered Successfully"));
+    .json(new ApiResponse(201, createdUser, "User registered Successfully"));
 });
 
 const loginUser = asyncHandler(async (req, res) => {
   const { email, username, password } = req.body;
 
-  if (!email) {
+  if (isBlank(email) && isBlank(username)) {
     throw new ApiError(400, "username or email is required");
   }
 
-  const user = await User.findOne({
-    $or: [{ username }, { email }],
-  });
-
-  if (!user) {
-    throw new ApiError(404, "User does not exist");
+  if (isBlank(password)) {
+    throw new ApiError(400, "Password is required");
   }
 
-  const isPasswordValid = await user.isPasswordCorrect(password);
+  const user = await User.findOne(
+    isBlank(email)
+      ? { username: username.trim().toLowerCase() }
+      : { email: email.trim().toLowerCase() }
+  );
 
-  if (!isPasswordValid) {
+  if (!user || !(await user.isPasswordCorrect(password))) {
     throw new ApiError(401, "Invalid user credentials");
   }
 
-  const { accessToken, refreshToken } = await generateAccessAndRefreshTokens(
-    user._id
-  );
-
-  const loggedInUser = await User.findById(user._id).select(
-    "-password -refreshToken"
-  );
-
-  const options = {
-    httpOnly: true,
-    secure: true,
-  };
-
-  return res
-    .status(200)
-    .cookie("accessToken", accessToken, options)
-    .cookie("refreshToken", refreshToken, options)
-    .json(
-      new ApiResponse(
-        200,
-        {
-          user: loggedInUser,
-          accessToken,
-          refreshToken,
-        },
-        "User logged In Successfully"
-      )
-    );
+  return sendAuthResponse(res, user, 200, "User logged In Successfully");
 });
 
 const google = asyncHandler(async (req, res) => {
-  const { email, username, fullName } = req.body;
-
-  if (!email) {
-    throw new ApiError(400, "username or email is required");
+  if (!config.firebaseProjectId) {
+    throw new ApiError(503, "Google sign-in is not configured on the server");
   }
 
-  const user = await User.findOne({
-    $or: [{ username }, { email }],
+  const { idToken } = req.body;
+
+  if (isBlank(idToken)) {
+    throw new ApiError(400, "idToken is required");
+  }
+
+  const payload = await verifyFirebaseIdToken(idToken, config.firebaseProjectId);
+
+  if (!payload.email || payload.email_verified === false) {
+    throw new ApiError(401, "Google account email is not verified");
+  }
+
+  const email = payload.email.toLowerCase();
+  const existingUser = await User.findOne({ email });
+
+  if (existingUser) {
+    return sendAuthResponse(res, existingUser, 200, "User logged In Successfully");
+  }
+
+  const fullName = payload.name || email.split("@")[0];
+  const baseUsername = fullName.replace(/[^a-zA-Z0-9]/g, "").toLowerCase() || "user";
+
+  const user = await User.create({
+    fullName,
+    email,
+    avatar: payload.picture,
+    password: crypto.randomBytes(16).toString("hex"),
+    username: `${baseUsername}${crypto.randomBytes(4).toString("hex")}`,
   });
 
-  if (user) {
-    const { accessToken, refreshToken } = await generateAccessAndRefreshTokens(
-      user._id
-    );
-
-    const loggedInUser = await User.findById(user._id).select(
-      "-password -refreshToken"
-    );
-
-    const options = {
-      httpOnly: true,
-      secure: true,
-    };
-
-    return res
-      .status(201)
-      .cookie("accessToken", accessToken, options)
-      .cookie("refreshToken", refreshToken, options)
-      .json(
-        new ApiResponse(
-          200,
-          {
-            user: loggedInUser,
-            accessToken,
-            refreshToken,
-          },
-          "User logged In Successfully"
-        )
-      );
-  } else {
-    const generatedPassword =
-      Math.random().toString(36).slice(-8) +
-      Math.random().toString(36).slice(-8);
-
-    const user = await User.create({
-      fullName,
-      email,
-      password: generatedPassword,
-      username:
-        username.split(" ").join("").toLowerCase() +
-        Math.random().toString(36).slice(-8),
-    });
-
-    const { accessToken, refreshToken } = await generateAccessAndRefreshTokens(
-      user._id
-    );
-
-    const createdUser = await User.findById(user._id).select(
-      "-password -refreshToken"
-    );
-
-    if (!createdUser) {
-      throw new ApiError(
-        401,
-        "Something went wrong while registering the user"
-      );
-    }
-
-    const options = {
-      httpOnly: true,
-      secure: true,
-    };
-
-    return res
-      .status(201)
-      .cookie("accessToken", accessToken, options)
-      .cookie("refreshToken", refreshToken, options)
-      .json(
-        new ApiResponse(
-          200,
-          {
-            user: createdUser,
-            accessToken,
-            refreshToken,
-          },
-          "User create  Successfully"
-        )
-      );
-  }
+  return sendAuthResponse(res, user, 201, "User created Successfully");
 });
 
 const logoutUser = asyncHandler(async (req, res) => {
-  await User.findByIdAndUpdate(
-    req.user._id,
-    {
-      $unset: {
-        refreshToken: 1, // this removes the field from document
-      },
+  await User.findByIdAndUpdate(req.user._id, {
+    $unset: {
+      refreshToken: 1,
     },
-    {
-      new: true,
-    }
-  );
-
-  const options = {
-    httpOnly: true,
-    secure: true,
-  };
+  });
 
   return res
     .status(200)
-    .clearCookie("accessToken", options)
-    .clearCookie("refreshToken", options)
+    .clearCookie("accessToken", cookieOptions)
+    .clearCookie("refreshToken", cookieOptions)
     .json(new ApiResponse(200, {}, "User logged out"));
 });
 
 const refreshAccessToken = asyncHandler(async (req, res) => {
   const incomingRefreshToken =
-    req.cookies.refreshToken || req.body.refreshToken;
+    req.cookies?.refreshToken || req.body?.refreshToken;
 
   if (!incomingRefreshToken) {
     throw new ApiError(401, "unauthorized request");
   }
 
+  let decodedToken;
   try {
-    const decodedToken = jwt.verify(
+    decodedToken = jwt.verify(
       incomingRefreshToken,
       process.env.REFRESH_TOKEN_SECRET
     );
-
-    const user = await User.findById(decodedToken?._id);
-
-    if (!user) {
-      throw new ApiError(401, "Invalid refresh token");
-    }
-
-    if (incomingRefreshToken !== user?.refreshToken) {
-      throw new ApiError(401, "Refresh token is expired or used");
-    }
-
-    const options = {
-      httpOnly: true,
-      secure: true,
-    };
-
-    const { accessToken, newRefreshToken } =
-      await generateAccessAndRefreshTokens(user._id);
-
-    return res
-      .status(200)
-      .cookie("accessToken", accessToken, options)
-      .cookie("refreshToken", newRefreshToken, options)
-      .json(
-        new ApiResponse(
-          200,
-          { accessToken, refreshToken: newRefreshToken },
-          "Access token refreshed"
-        )
-      );
   } catch (error) {
     throw new ApiError(401, error?.message || "Invalid refresh token");
   }
+
+  const user = await User.findById(decodedToken?._id);
+
+  if (!user) {
+    throw new ApiError(401, "Invalid refresh token");
+  }
+
+  if (incomingRefreshToken !== user.refreshToken) {
+    throw new ApiError(401, "Refresh token is expired or used");
+  }
+
+  const { accessToken, refreshToken } = await generateAccessAndRefreshTokens(user._id);
+
+  return res
+    .status(200)
+    .cookie("accessToken", accessToken, cookieOptions)
+    .cookie("refreshToken", refreshToken, cookieOptions)
+    .json(
+      new ApiResponse(
+        200,
+        { accessToken, refreshToken },
+        "Access token refreshed"
+      )
+    );
+});
+
+const getCurrentUser = asyncHandler(async (req, res) => {
+  return res
+    .status(200)
+    .json(new ApiResponse(200, req.user, "Current user fetched successfully"));
 });
 
 const changeCurrentPassword = asyncHandler(async (req, res) => {
   const { oldPassword, newPassword } = req.body;
 
-  const user = await User.findById(req.user?._id);
+  if (isBlank(oldPassword) || isBlank(newPassword)) {
+    throw new ApiError(400, "oldPassword and newPassword are required");
+  }
+
+  if (newPassword.length < 6) {
+    throw new ApiError(400, "Password must be at least 6 characters");
+  }
+
+  const user = await User.findById(req.user._id);
   const isPasswordCorrect = await user.isPasswordCorrect(oldPassword);
 
   if (!isPasswordCorrect) {
@@ -309,23 +246,21 @@ const changeCurrentPassword = asyncHandler(async (req, res) => {
 
 const updateAccountDetails = asyncHandler(async (req, res) => {
   const { fullName, email, username } = req.body;
+  const updates = {};
 
-  // Check if any required fields are missing
-  if (!fullName && !email && !username) {
+  if (!isBlank(fullName)) updates.fullName = fullName.trim();
+  if (!isBlank(email)) updates.email = email.trim().toLowerCase();
+  if (!isBlank(username)) updates.username = username.trim().toLowerCase();
+
+  if (!Object.keys(updates).length) {
     throw new ApiError(400, "At least one field is required for update");
   }
 
   const user = await User.findByIdAndUpdate(
-    req.user?._id,
-    {
-      $set: {
-        fullName: fullName,
-        email: email,
-        username: username,
-      },
-    },
-    { new: true }
-  ).select("-password");
+    req.user._id,
+    { $set: updates },
+    { new: true, runValidators: true }
+  ).select("-password -refreshToken");
 
   return res
     .status(200)
@@ -333,149 +268,77 @@ const updateAccountDetails = asyncHandler(async (req, res) => {
 });
 
 const getUsers = asyncHandler(async (req, res) => {
-  try {
-    if (!req.user.isAdmin) {
-      throw new ApiError(401, "You are not allowed to see all users");
-    }
+  const page = parseInt(req.query.page) || 1;
+  const perPage = parseInt(req.query.perPage) || 9;
+  const sortDirection = req.query.sort === "asc" ? 1 : -1;
 
-    const page = parseInt(req.query.page) || 1;
-    const perPage = parseInt(req.query.perPage) || 9;
-    const sortDirection = req.query.sort === "asc" ? 1 : -1;
+  const users = await User.find()
+    .select("-password -refreshToken")
+    .sort({ createdAt: sortDirection })
+    .skip((page - 1) * perPage)
+    .limit(perPage);
 
-    const users = await User.find()
-      .sort({ createdAt: sortDirection })
-      .skip((page - 1) * perPage)
-      .limit(perPage);
+  const totalUsers = await User.countDocuments();
 
-    const usersWithoutPassword = users.map((user) => {
-      const { password, ...rest } = user._doc;
-      return rest;
-    });
-
-    const totalUsers = await User.countDocuments();
-
-    res.status(200).json({
-      users: usersWithoutPassword,
-      totalUsers,
-    });
-  } catch (error) {
-    console.log("Error message", error);
-  }
+  res.status(200).json({
+    success: true,
+    users,
+    totalUsers,
+  });
 });
 
 const deleteUser = asyncHandler(async (req, res) => {
   const { userId } = req.params;
 
-  const admin = await User.findById({ _id: req.user._id });
-  if (!admin.isAdmin) {
-    throw new ApiError(401, "Unauthorized access");
+  if (req.user._id.equals(userId)) {
+    throw new ApiError(400, "You cannot delete your own account");
   }
 
-  const user = await User.findById({ _id: userId });
-
-  if (!user) {
-    throw new ApiError(401, "User not found");
-  }
-
-  const deletedUser = await User.findByIdAndDelete({ _id: userId });
+  const deletedUser = await User.findByIdAndDelete(userId);
 
   if (!deletedUser) {
-    throw new ApiError(401, "User not deleted");
+    throw new ApiError(404, "User not found");
   }
 
-  return res.status(201).json(new ApiResponse(200, {}, "User deleted"));
-});
-
-const changeProfiePicture = asyncHandler(async (req, res) => {
-  const avatarLocalPath = req.file?.path;
-
-  if (!avatarLocalPath) {
-    throw new ApiError(400, "Avatar file is missing");
-  }
-
-  const avatar = await uploadOnCloudinary(avatarLocalPath);
-
-  if (!avatar.url) {
-    throw new ApiError(400, "Error while uploading on avatar");
-  }
-
-  const user = await User.findByIdAndUpdate(
-    req.user?._id,
-    {
-      $set: {
-        avatar: avatar.url,
-      },
-    },
-    { new: true }
-  ).select("-password");
-
-  return res
-    .status(201)
-    .json(new ApiResponse(200, user, "Avatar image updated successfully"));
+  return res.status(200).json(new ApiResponse(200, {}, "User deleted"));
 });
 
 const getUserById = asyncHandler(async (req, res) => {
   const { userId } = req.params;
-  const user = await User.findById({ _id: userId });
+  const user = await User.findById(userId).select("username fullName avatar isAdmin createdAt");
 
   if (!user) {
-    throw new ApiError(401, "User not found");
+    throw new ApiError(404, "User not found");
   }
-
-  const userDetails = await User.findById(user._id).select(
-    "-password -refreshToken"
-  );
 
   return res
-    .status(201)
-    .json(new ApiResponse(200, userDetails, "User retrive successfully"));
+    .status(200)
+    .json(new ApiResponse(200, user, "User retrieved successfully"));
 });
-
-
 
 const avatarChange = asyncHandler(async (req, res) => {
-  const file = req.file;
-
-  if (!file) {
-    return res.status(400).json(new ApiResponse(400, {}, "No file provided"));
+  if (!req.file) {
+    throw new ApiError(400, "No file provided");
   }
 
-  const fileBuffer = file.buffer;
-  const mimeType = file.mimetype;
-  const base64Data = Buffer.from(fileBuffer).toString("base64");
-  const fileUri = `data:${mimeType};base64,${base64Data}`;
+  const imageUrl = await uploadImage(req.file);
 
-  try {
-    const uploadResult = await uploadToCloudinary(fileUri, file.originalname);
-
-    if (!uploadResult.success) {
-      return res.status(500).json(new ApiResponse(500, {}, "Error uploading image"));
-    }
-
-    const imageUrl = uploadResult.result?.secure_url;
-
-    const user = await User.findByIdAndUpdate(
-      req.user?._id,
-      {
-        $set: {
-          avatar: imageUrl,
-        },
+  const user = await User.findByIdAndUpdate(
+    req.user._id,
+    {
+      $set: {
+        avatar: imageUrl,
       },
-      { new: true }
-    ).select("-password");
+    },
+    { new: true }
+  ).select("-password -refreshToken");
 
-    if (!user) {
-      return res.status(404).json(new ApiResponse(404, {}, "User not found"));
-    }
-
-    return res.status(200).json(new ApiResponse(200, user, "Avatar image updated successfully"));
-  } catch (error) {
-    console.log("Error updating avatar:", error);
-    return res.status(500).json(new ApiResponse(500, {}, "Error updating avatar"));
+  if (!user) {
+    throw new ApiError(404, "User not found");
   }
+
+  return res.status(200).json(new ApiResponse(200, user, "Avatar image updated successfully"));
 });
-
-
 
 export {
   registerUser,
@@ -483,9 +346,9 @@ export {
   google,
   logoutUser,
   refreshAccessToken,
+  getCurrentUser,
   changeCurrentPassword,
   updateAccountDetails,
-  changeProfiePicture,
   getUsers,
   deleteUser,
   getUserById,

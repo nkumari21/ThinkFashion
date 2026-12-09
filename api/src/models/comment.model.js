@@ -7,7 +7,8 @@ const commentSchema = new Schema({
     },
     productId: {
         type: Schema.Types.ObjectId,
-        required: 'Product',
+        ref: 'Product',
+        required: true,
     },
     userId: {
         type: Schema.Types.ObjectId,

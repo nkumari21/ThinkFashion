@@ -1,104 +1,26 @@
-// import React, { useEffect, useState } from "react";
-// import NewProductCard from "../card/NewProductCard";
-// import Skeleton from "../card/Skeleton";
-
-// const NewProduct = () => {
-//   const [products, setProducts] = useState([]);
-//   const [loading, setLoading] = useState(true);
-
-//   useEffect(() => {
-//     const fetchProducts = async () => {
-//       try {
-//         const response = await fetch("http://localhost:8000/api/product/getAllProducts?page=1");
-//         if (!response.ok) {
-//           throw new Error("Failed to fetch products");
-//         }
-//         const data = await response.json();
-//         setProducts(data.products);
-//         setLoading(false);
-//       } catch (error) {
-//         console.error("Error fetching products:", error);
-//         setLoading(false);
-//       }
-//     };
-
-//     fetchProducts();
-//   }, []);
-
-//   return (
-//     <div className="py-10 w-full dark:bg-darkPurple">
-//       <h1 className="text-center font-semibold text-lg bg-newarrival py-8 dark:text-gray-800 font-serif">NEW ARRIVAL</h1>
-//       <div className="font-[sans-serif] bg-gray-100 dark:bg-darkPurple mt-5">
-//         <div className="p-4 mx-auto lg:max-w-7xl sm:max-w-full">
-//           <div className="grid grid-cols-1 sm:grid-cols-2  lg:grid-cols-4 gap-6 justify-center items-center md:justify-between">
-//           {loading ? (
-//               <>
-//                 <Skeleton/>
-//                 <Skeleton/>
-//                 <Skeleton/>
-//                 <Skeleton/>
-//                 <Skeleton/>
-//                 <Skeleton/>
-//                 <Skeleton/>
-//                 <Skeleton/>
-                
-//               </>
-//             ) : (
-//               // Render products once data is fetched
-//               products.map((product) => (
-//                 <NewProductCard key={product._id} product={product} />
-//               ))
-//             )}
-//           </div>
-//         </div>
-//       </div>
-//     </div>
-//   );
-// };
-
-// export default NewProduct;
-import React, { useEffect, useState } from "react";
-import NewProductCard from "../card/NewProductCard";
-import Skeleton from "../card/Skeleton";
+import React from "react";
+import ProductGrid from "../card/ProductGrid";
+import SectionHeading from "./SectionHeading";
+import useProducts from "../../hooks/useProducts";
 
 const NewProduct = () => {
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        const response = await fetch("http://localhost:8000/api/product/all?page=1");
-        if (!response.ok) throw new Error("Failed to fetch products");
-        const data = await response.json();
-        setProducts(data.products || []);
-      } catch (error) {
-        console.error("Error fetching products:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchProducts();
-  }, []);
+  const { products, loading, error } = useProducts("/api/product/all?page=1&perPage=8");
 
   return (
-    <div className="py-10 w-full dark:bg-darkPurple">
-      <h1 className="text-center font-semibold text-lg bg-newarrival py-8 dark:text-gray-800 font-serif">
-        NEW ARRIVAL
-      </h1>
-      <div className="font-[sans-serif] bg-gray-100 dark:bg-darkPurple mt-5">
-        <div className="p-4 mx-auto lg:max-w-7xl sm:max-w-full">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 justify-center items-center md:justify-between">
-            {loading
-              ? Array(8).fill().map((_, i) => <Skeleton key={i} />)
-              : products.slice(0, 8).map((product) => (
-                  <NewProductCard key={product._id} product={product} />
-                ))}
-          </div>
+    <section className="w-full bg-white px-4 py-14 dark:bg-gray-950 sm:px-6 lg:py-20">
+      <div className="mx-auto max-w-7xl">
+        <SectionHeading
+          eyebrow="Just landed"
+          title="New arrivals"
+          description="Fresh drops, added every week."
+          linkTo="/search"
+          linkLabel="Shop all new"
+        />
+        <div className="mt-8">
+          <ProductGrid products={products} loading={loading} error={error} />
         </div>
       </div>
-    </div>
+    </section>
   );
 };
 

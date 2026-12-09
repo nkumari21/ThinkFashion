@@ -1,36 +1,25 @@
-// import dotenv from "dotenv"
-// import { app } from "./src/app.js";
-// import connectDB from "./src/db/index.js";
-
-// dotenv.config({
-//     path: './.env'
-// })
-
-
-
-// connectDB();
-
-// app.listen(process.env.PORT || 8000, () => {
-//   console.log(`⚙️ Server is running at port : ${process.env.PORT}`);
-// });
-
-
-// app.get("/", (req, res) => {
-//   res.send("Hello, Vercel!");
-// });
-import dotenv from "dotenv";
+import "dotenv/config";
+import { config } from "./src/config/env.js";
 import { app } from "./src/app.js";
-import connectDB from "./src/db/index.js";
+import connectDB, { disconnectDB } from "./src/db/index.js";
+import { seedIfEmpty } from "./src/seed/index.js";
 
-dotenv.config({ path: './.env' });
+await connectDB();
 
-connectDB();
+if (config.seedOnStart) {
+  await seedIfEmpty();
+}
 
-app.listen(process.env.PORT || 8000, () => {
-  console.log(`⚙️ Server is running at port : ${process.env.PORT}`);
+const server = app.listen(config.port, () => {
+  console.log(`Server is running at port: ${config.port}`);
 });
 
-app.get("/", (req, res) => {
-  res.send("Hello, Vercel!");
-});
+const shutdown = () => {
+  server.close(async () => {
+    await disconnectDB();
+    process.exit(0);
+  });
+};
 
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);

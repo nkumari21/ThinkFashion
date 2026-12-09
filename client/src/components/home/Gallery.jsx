@@ -1,236 +1,77 @@
-// import React, { useEffect, useState } from "react";
-// import { Link } from "react-router-dom";
-
-// const Gallery = () => {
-//   const [selectedCategory, setSelectedCategory] = useState("All");
-//   const [images, setImages] = useState([]);
-
-//   useEffect(() => {
-//     fetchProducts(selectedCategory);
-//   }, [selectedCategory]);
-
-//   const handleCategoryClick = (category) => {
-//     setSelectedCategory(category);
-//   };
-
-// const fetchProducts = async (category) => {
-//     try {
-//       let url;
-//       if (category === 'All') {
-//         url = 'http://localhost:8000/api/product/getAllProducts?categoryType=Men';
-//       } else {
-//         url = `http://localhost:8000/api/product/getAllProducts?categoryName=${category}`;
-//       }
-//       const response = await fetch(url);
-//       if (!response.ok) {
-//         throw new Error('Failed to fetch products');
-//       }
-//       const data = await response.json();
-//       setImages(data.products);
-//     } catch (error) {
-//       console.error(error);
-//     }
-//   };
-
-  
-
-//   return (
-//     <div className="py-10 w-full dark:bg-[rgb(16,23,42)] ">
-//       <div className="flex items-center justify-center py-4 md:py-8 flex-wrap">
-//         <button
-//           type="button"
-//           className="text-blue-700 hover:text-white border border-blue-600 bg-white hover:bg-blue-700 focus:ring-4 focus:outline-none focus:ring-blue-300 rounded-full text-base font-medium px-5 py-2.5 text-center me-3 mb-3 dark:border-blue-500 dark:text-blue-500 dark:hover:text-white dark:hover:bg-blue-500 dark:bg-gray-900 dark:focus:ring-blue-800"
-//           onClick={() => handleCategoryClick("All")}
-//         >
-//           All categories
-//         </button>
-//         <button
-//           type="button"
-//           className="text-gray-900 border border-white hover:border-gray-200 dark:border-gray-900 dark:bg-gray-900 dark:hover:border-gray-700 bg-white focus:ring-4 focus:outline-none focus:ring-gray-300 rounded-full text-base font-medium px-5 py-2.5 text-center me-3 mb-3 dark:text-white dark:focus:ring-gray-800"
-//           onClick={() => handleCategoryClick("Jacket")}
-//         >
-//           Jacket
-//         </button>
-//         <button
-//           type="button"
-//           className="text-gray-900 border border-white hover:border-gray-200 dark:border-gray-900 dark:bg-gray-900 dark:hover:border-gray-700 bg-white focus:ring-4 focus:outline-none focus:ring-gray-300 rounded-full text-base font-medium px-5 py-2.5 text-center me-3 mb-3 dark:text-white dark:focus:ring-gray-800"
-//           onClick={() => handleCategoryClick("Hoodie")}
-//         >
-//           Hoodie
-//         </button>
-//         <button
-//           type="button"
-//           className="text-gray-900 border border-white hover:border-gray-200 dark:border-gray-900 dark:bg-gray-900 dark:hover:border-gray-700 bg-white focus:ring-4 focus:outline-none focus:ring-gray-300 rounded-full text-base font-medium px-5 py-2.5 text-center me-3 mb-3 dark:text-white dark:focus:ring-gray-800"
-//           onClick={() => handleCategoryClick("polo-t-shirt")}
-//         >
-//           Polo T-shirt
-//         </button>
-//         <button
-//           type="button"
-//           className="text-gray-900 border border-white hover:border-gray-200 dark:border-gray-900 dark:bg-gray-900 dark:hover:border-gray-700 bg-white focus:ring-4 focus:outline-none focus:ring-gray-300 rounded-full text-base font-medium px-5 py-2.5 text-center me-3 mb-3 dark:text-white dark:focus:ring-gray-800"
-//           onClick={() => handleCategoryClick("Panjabi")}
-//         >
-//           Panjabi
-//         </button>
-//       </div>
-//       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-10 px-16">
-//       {images.map((img) => (
-//           <Link key={img._id} to={`/product/${img._id}`} className="mx-auto">
-//             <img className="h-80 w-80 rounded-lg" src={img.productImage} alt={img.name} />
-//           </Link>
-//         ))}
-//       </div>
-//     </div>
-//   );
-// };
-
-
-import React, { useEffect, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import useProducts from "../../hooks/useProducts";
+import { assetUrl } from "../../utils/api";
+import SectionHeading from "./SectionHeading";
 
-// Utility to shuffle array (Fisher-Yates Shuffle)
-const shuffleArray = (array) => {
-  return array
+const categories = ["All", "Jacket", "Hoodie", "Polo T-shirt", "Panjabi"];
+
+const shuffleArray = (array) =>
+  array
     .map((item) => ({ item, sort: Math.random() }))
     .sort((a, b) => a.sort - b.sort)
     .map(({ item }) => item);
-};
 
 const Gallery = () => {
   const [selectedCategory, setSelectedCategory] = useState("All");
-  const [images, setImages] = useState([]);
-
-  useEffect(() => {
-    fetchProducts(selectedCategory);
-  }, [selectedCategory]);
-
-  const fetchProducts = async (category) => {
-    try {
-      let url;
-      if (category === "All") {
-        url = "http://localhost:8000/api/product/all";
-      } else {
-        url = `http://localhost:8000/api/product/all?categoryName=${encodeURIComponent(category)}`;
-      }
-
-      const response = await fetch(url);
-      if (!response.ok) {
-        throw new Error("Failed to fetch products");
-      }
-
-      const data = await response.json();
-      const shuffled = shuffleArray(data.products || []);
-      setImages(shuffled);
-    } catch (error) {
-      console.error("Error fetching gallery products:", error);
-    }
-  };
+  const path =
+    selectedCategory === "All"
+      ? "/api/product/all?perPage=24"
+      : `/api/product/all?categoryName=${encodeURIComponent(selectedCategory)}`;
+  const { products, loading } = useProducts(path);
+  const images = useMemo(() => shuffleArray(products).slice(0, 6), [products]);
 
   return (
-    <div className="py-10 w-full dark:bg-[rgb(16,23,42)]">
-      {/* Category Buttons */}
-      <div className="flex items-center justify-center py-4 md:py-8 flex-wrap">
-        {["All", "Jacket", "Hoodie", "Polo T-shirt", "Panjabi"].map((cat) => (
-          <button
-            key={cat}
-            type="button"
-            onClick={() => setSelectedCategory(cat)}
-            className="text-gray-900 border border-white hover:border-gray-200 dark:border-gray-900 dark:bg-gray-900 dark:hover:border-gray-700 bg-white focus:ring-4 focus:outline-none focus:ring-gray-300 rounded-full text-base font-medium px-5 py-2.5 me-3 mb-3 dark:text-white dark:focus:ring-gray-800"
-          >
-            {cat}
-          </button>
-        ))}
-      </div>
-
-      {/* Product Images Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-10 px-16">
-        {images.length > 0 ? (
-          images.slice(0, 6).map((img) => (
-            <Link
-              key={img._id}
-              to={`/product/${img._id}`}
-              className="mx-auto transform transition-transform duration-300 hover:scale-105"
+    <section className="w-full bg-white px-4 py-14 dark:bg-gray-950 sm:px-6 lg:py-20">
+      <div className="mx-auto max-w-7xl">
+        <SectionHeading center eyebrow="Lookbook" title="Styled by you" description="Tap a look to shop it." />
+        <div className="-mx-4 mt-8 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:justify-center sm:px-0">
+          {categories.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              aria-pressed={selectedCategory === cat}
+              onClick={() => setSelectedCategory(cat)}
+              className={`inline-flex min-h-[40px] shrink-0 items-center rounded-full border px-5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                selectedCategory === cat
+                  ? "border-ink bg-ink text-white dark:border-white dark:bg-white dark:text-ink"
+                  : "border-gray-300 text-gray-700 hover:border-ink dark:border-gray-600 dark:text-gray-200 dark:hover:border-white"
+              }`}
             >
-              <img
-                className="h-80 w-80 rounded-lg object-cover"
-                src={img.productImage}
-                alt={img.name}
-              />
-            </Link>
-          ))
-        ) : (
-          <p className="text-center col-span-3 text-gray-500">No products found.</p>
-        )}
+              {cat}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
+          {loading
+            ? Array.from({ length: 6 }, (_, i) => (
+                <div key={i} className="aspect-[3/4] animate-pulse rounded-2xl bg-gray-200 dark:bg-gray-800" />
+              ))
+            : images.map((img) => (
+                <Link
+                  key={img._id}
+                  to={`/product/${img._id}`}
+                  className="group relative block aspect-[3/4] overflow-hidden rounded-2xl bg-gray-200 dark:bg-gray-800"
+                >
+                  <img
+                    className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                    src={assetUrl(img.productImage)}
+                    alt={img.name}
+                    loading="lazy"
+                  />
+                  <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-3 text-sm font-medium capitalize text-white opacity-100 transition md:opacity-0 md:group-hover:opacity-100">
+                    {img.name.toLowerCase()}
+                  </span>
+                </Link>
+              ))}
+          {!loading && images.length === 0 && (
+            <p className="col-span-full text-center text-gray-500">No products found.</p>
+          )}
+        </div>
       </div>
-    </div>
+    </section>
   );
 };
 
 export default Gallery;
-
-
-// import React, { useEffect, useState } from "react";
-// import { Link } from "react-router-dom";
-
-// const Gallery = () => {
-//   const [selectedCategory, setSelectedCategory] = useState("All");
-//   const [images, setImages] = useState([]);
-
-//   useEffect(() => {
-//     fetchProducts(selectedCategory);
-//   }, [selectedCategory]);
-
-//   const fetchProducts = async (category) => {
-//     try {
-//       let url;
-//       if (category === "All") {
-//         url = "http://localhost:8000/api/product/all";
-//       } else {
-//         url = `http://localhost:8000/api/product/all?categoryName=${encodeURIComponent(category)}`;
-//       }
-
-//       const response = await fetch(url);
-//       if (!response.ok) {
-//         throw new Error("Failed to fetch products");
-//       }
-
-//       const data = await response.json();
-//       setImages(data.products || []);
-//     } catch (error) {
-//       console.error("Error fetching gallery products:", error);
-//     }
-//   };
-
-//   return (
-//     <div className="py-10 w-full dark:bg-[rgb(16,23,42)]">
-//       <div className="flex items-center justify-center py-4 md:py-8 flex-wrap">
-//         {["All", "Jacket", "Hoodie", "Polo T-shirt", "Panjabi"].map((cat) => (
-//           <button
-//             key={cat}
-//             type="button"
-//             onClick={() => setSelectedCategory(cat)}
-//             className="text-gray-900 border border-white hover:border-gray-200 dark:border-gray-900 dark:bg-gray-900 dark:hover:border-gray-700 bg-white focus:ring-4 focus:outline-none focus:ring-gray-300 rounded-full text-base font-medium px-5 py-2.5 me-3 mb-3 dark:text-white dark:focus:ring-gray-800"
-//           >
-//             {cat}
-//           </button>
-//         ))}
-//       </div>
-//       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-10 px-16">
-//         {images.length > 0 ? (
-//           images.map((img) => (
-//             <Link key={img._id} to={`/product/${img._id}`} className="mx-auto">
-//               <img className="h-80 w-80 rounded-lg" src={img.productImage} alt={img.name} />
-//             </Link>
-//           ))
-//         ) : (
-//           <p className="text-center col-span-3 text-gray-500">No products found.</p>
-//         )}
-//       </div>
-//     </div>
-//   );
-// };
-
-// export default Gallery;
-
-
- 

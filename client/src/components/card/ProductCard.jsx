@@ -1,171 +1,95 @@
-// import React from "react";
-// import { useDispatch, useSelector } from "react-redux";
-// import { Link } from "react-router-dom";
-// import { addToCart } from "../../redux/cart/cartSlice";
-
-// const ProductCard = ({ product }) => {
-//   const productId = product._id;
-
-//   const dispatch = useDispatch();
-
-//   const cartItems = useSelector((state) => state.cart.cartItems);
-
-//   const addToCartHandler = () => {
-//     dispatch(addToCart(product));
-//   };
-
-//   const isProductInCart = cartItems.some((item) => item._id === productId);
-
-//   return (
-//     <div className="relative m-10 flex w-full max-w-xs flex-col overflow-hidden rounded-lg border border-gray-100 dark:text-gray-50 bg-white dark:bg-gray-800 shadow-md">
-//       <Link
-//         to={`/product/${productId}`}
-//         className="relative mx-3 mt-3 flex justify-center items-center h-72 overflow-hidden rounded-xl"
-//         href="#"
-//       >
-//         <img
-//           className="object-cover"
-//           src={product.productImage}
-//           alt="product image"
-//         />
-//       </Link>
-//       <div className="mt-4 px-5 pb-5">
-//         <Link to={`/product/${productId}`}>
-//           <h5 className="text-xl tracking-tight text-slate-900">
-//             {product.name}
-//           </h5>
-//         </Link>
-//         <div className="mt-2 mb-5 flex items-center justify-between">
-//           <p>
-//             <span className="text-3xl font-bold text-slate-900">
-//               ${product.price}
-//             </span>
-//           </p>
-//           <div className="flex items-center">
-//             <svg
-//               aria-hidden="true"
-//               className="h-5 w-5 text-yellow-300"
-//               fill="currentColor"
-//               viewBox="0 0 20 20"
-//               xmlns="http://www.w3.org/2000/svg"
-//             >
-//               <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
-//             </svg>
-//             {/* Repeat the above SVG elements for each star */}
-//             <span className="mr-2 ml-3 rounded bg-yellow-200 px-2.5 py-0.5 text-xs font-semibold dark:bg-yellow-400">
-//               5.0
-//             </span>
-//           </div>
-//         </div>
-//         <button
-//           onClick={addToCartHandler}
-//           disabled={isProductInCart}
-//           className="flex w-full items-center justify-center rounded-md bg-slate-900 px-5 py-2.5 text-center text-sm font-medium text-white hover:bg-gray-700 focus:outline-none focus:ring-4 focus:ring-blue-300"
-//         >
-//           <svg
-//             xmlns="http://www.w3.org/2000/svg"
-//             className="mr-2 h-6 w-6"
-//             fill="none"
-//             viewBox="0 0 24 24"
-//             stroke="currentColor"
-//             strokeWidth="2"
-//           >
-//             <path
-//               strokeLinecap="round"
-//               strokeLinejoin="round"
-//               d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"
-//             />
-//           </svg>
-//           {isProductInCart ? 'Already in Cart' : 'Add to Cart'}
-//         </button>
-//       </div>
-//     </div>
-//   );
-// };
-
-// export default ProductCard;
 import React from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { FaHeart, FaRegHeart } from "react-icons/fa";
 import { addToCart } from "../../redux/cart/cartSlice";
+import { toggleWishlist } from "../../redux/wishlist/wishlistSlice";
+import { formatPrice } from "../../utils/format";
+import { assetUrl } from "../../utils/api";
 
 const ProductCard = ({ product }) => {
   const productId = product._id;
   const dispatch = useDispatch();
-  const navigate = useNavigate();
-
-  const cartItems = useSelector((state) => state.cart.cartItems);
-  const currentUser = useSelector((state) => state.user.currentUser); // 👈 check login
+  const isProductInCart = useSelector((state) =>
+    state.cart.cartItems.some((item) => item._id === productId)
+  );
+  const isWishlisted = useSelector((state) =>
+    (state.wishlist?.items || []).some((item) => item._id === productId)
+  );
+  const outOfStock = product.stock !== undefined && Number(product.stock) <= 0;
 
   const addToCartHandler = () => {
-    if (!currentUser) {
-      return navigate("/login"); // 👈 redirect if not logged in
-    }
-    dispatch(addToCart(product));
+    if (isProductInCart || outOfStock) return;
+    const { _id, name, price, productImage, stock } = product;
+    dispatch(addToCart({ _id, name, price, productImage, stock, quantity: 1 }));
   };
 
-  const isProductInCart = cartItems.some((item) => item._id === productId);
+  const label = outOfStock ? "Sold out" : isProductInCart ? "In cart" : "Add to cart";
 
   return (
-    <div className="relative m-10 flex w-full max-w-xs flex-col overflow-hidden rounded-lg border border-gray-100 dark:text-gray-50 bg-white dark:bg-gray-800 shadow-md">
-      <Link
-        to={`/product/${productId}`}
-        className="relative mx-3 mt-3 flex justify-center items-center h-72 overflow-hidden rounded-xl"
-      >
-        <img
-          className="object-cover"
-          src={product.productImage}
-          alt="product image"
-        />
-      </Link>
-      <div className="mt-4 px-5 pb-5">
-        <Link to={`/product/${productId}`}>
-          <h5 className="text-xl tracking-tight text-slate-900 dark:text-white">
-            {product.name}
-          </h5>
+    <div className="group flex h-full flex-col">
+      <div className="relative aspect-[3/4] overflow-hidden rounded-xl bg-gray-100 dark:bg-gray-800">
+        <Link to={`/product/${productId}`} className="block h-full w-full">
+          <img
+            src={assetUrl(product.productImage)}
+            alt={product.name}
+            loading="lazy"
+            className={`h-full w-full object-cover transition duration-700 ease-out group-hover:scale-105 ${
+              outOfStock ? "opacity-60 grayscale" : ""
+            }`}
+          />
         </Link>
-        <div className="mt-2 mb-5 flex items-center justify-between">
-          <p>
-            <span className="text-3xl font-bold text-slate-900 dark:text-white">
-              ${product.price}
-            </span>
-          </p>
-          <div className="flex items-center">
-            <svg
-              aria-hidden="true"
-              className="h-5 w-5 text-yellow-300"
-              fill="currentColor"
-              viewBox="0 0 20 20"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
-            </svg>
-            <span className="mr-2 ml-3 rounded bg-yellow-200 px-2.5 py-0.5 text-xs font-semibold dark:bg-yellow-400">
-              5.0
-            </span>
-          </div>
-        </div>
+        {outOfStock && (
+          <span className="absolute left-2 top-2 rounded-full bg-ink/90 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest text-white">
+            Sold out
+          </span>
+        )}
         <button
-          onClick={addToCartHandler}
-          disabled={isProductInCart}
-          className="flex w-full items-center justify-center rounded-md bg-slate-900 px-5 py-2.5 text-center text-sm font-medium text-white hover:bg-gray-700 focus:outline-none focus:ring-4 focus:ring-blue-300"
+          type="button"
+          onClick={() => dispatch(toggleWishlist(product))}
+          aria-pressed={isWishlisted}
+          aria-label={isWishlisted ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
+          className={`absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-[15px] shadow-md transition hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent dark:bg-gray-900/90 sm:right-3 sm:top-3 ${
+            isWishlisted ? "text-accent dark:text-orange-300" : "text-ink dark:text-white"
+          }`}
         >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            className="mr-2 h-6 w-6"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth="2"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"
-            />
-          </svg>
-          {isProductInCart ? "Already in Cart" : "Add to Cart"}
+          {isWishlisted ? <FaHeart aria-hidden="true" /> : <FaRegHeart aria-hidden="true" />}
         </button>
+        <button
+          type="button"
+          onClick={addToCartHandler}
+          disabled={isProductInCart || outOfStock}
+          aria-label={`${label}: ${product.name}`}
+          className={`absolute bottom-2 right-2 flex h-10 min-w-[40px] items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold shadow-md transition sm:bottom-3 sm:right-3 ${
+            isProductInCart
+              ? "bg-ink text-white dark:bg-white dark:text-ink"
+              : "bg-white/95 text-ink hover:bg-ink hover:text-white disabled:cursor-not-allowed disabled:opacity-70 dark:bg-gray-900/90 dark:text-white dark:hover:bg-white dark:hover:text-ink"
+          }`}
+        >
+          {isProductInCart ? (
+            <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+            </svg>
+          ) : (
+            <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fillRule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clipRule="evenodd" />
+            </svg>
+          )}
+          <span className="hidden sm:inline">{label}</span>
+        </button>
+      </div>
+      <div className="flex flex-1 flex-col pt-3">
+        {product.category?.name && (
+          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-gray-500 dark:text-gray-400">
+            {product.category.name}
+          </p>
+        )}
+        <Link to={`/product/${productId}`} className="mt-1">
+          <h3 className="line-clamp-2 text-sm font-medium capitalize leading-snug text-gray-900 hover:underline dark:text-gray-50 sm:text-[15px]">
+            {product.name.toLowerCase()}
+          </h3>
+        </Link>
+        <p className="mt-1.5 text-base font-semibold text-ink dark:text-white">{formatPrice(product.price)}</p>
       </div>
     </div>
   );

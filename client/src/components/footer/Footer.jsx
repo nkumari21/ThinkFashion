@@ -1,156 +1,138 @@
-// import React from 'react'
+import React, { useState } from "react";
+import { Link } from "react-router-dom";
+import { FaFacebookF, FaInstagram, FaYoutube } from "react-icons/fa";
 
-// const Footer = () => {
-//   return (
-//     <footer className="dark:bg-gray-900  bg-gray-200 text-gray-800 py-20 lg:py-20 px-16 font-sans dark:mt-0 mt-10  bottom-0">
-//       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-//         <div>
-//           <h2 className="text-lg dark:text-white font-bold mb-4">Quick Links</h2>
-//           <ul className="space-y-3">
-//             <li>
-//               <a href="#" className="dark:text-gray-400 hover:text-white text-base transition-all">Newsroom</a>
-//             </li>
-//             <li>
-//               <a href="#" className="dark:text-gray-400 hover:text-white text-base transition-all">Tailwind CSS</a>
-//             </li>
-//             <li>
-//               <a href="#" className="dark:text-gray-400 hover:text-white text-base transition-all">Careers</a>
-//             </li>
-//           </ul>
-//         </div>
-//         <div>
-//           <h2 className="dark:text-white text-lg font-bold mb-4">Follow Us</h2>
-//           <ul className="space-y-3">
-//             <li>
-//               <a href="#" className="dark:text-gray-400 hover:text-white text-base transition-all">Github</a>
-//             </li>
-//             <li>
-//               <a href="#" className="dark:text-gray-400 hover:text-white text-base transition-all">LinkedIn</a>
-//             </li>
-//             <li>
-//               <a href="#" className="dark:text-gray-400 hover:text-white text-base transition-all">Twitter</a>
-//             </li>
-//           </ul>
-//         </div>
-//         <div>
-//           <h2 className="dark:text-white text-lg font-bold mb-4">Company</h2>
-//           <ul className="space-y-3">
-//             <li>
-//               <a href="#" className="dark:text-gray-400 hover:text-white text-base transition-all">About</a>
-//             </li>
-//             <li>
-//               <a href="#" className="dark:text-gray-400 hover:text-white text-base transition-all">Privacy Policy</a>
-//             </li>
-//             <li>
-//               <a href="#" className="dark:text-gray-400 hover:text-white text-base transition-all">Terms & Conditions</a>
-//             </li>
-//           </ul>
-//         </div>
-//         <div className="flex items-center lg:justify-center">
-//           <a href='#'>
-//             <h1 className='font-extrabold text-3xl dark:text-white'>ThinkFashion</h1></a>
-//         </div>
-//       </div>
-//       <hr className="my-8 border-gray-700" />
-//       <div className="sm:flex sm:items-center sm:justify-between sm:flex-row">
-//         <p className='dark:text-gray-400 text-sm sm:order-1'>© 2025<a href='https://readymadeui.com/' target='_blank' className="hover:underline mx-1">ThinkFashion</a>All Rights Reserved.</p>
-//         <div className="flex space-x-5 max-sm:mt-4">
-//           <a href="#" className="dark:text-gray-400 hover:text-white text-base transition-all">
-//             <svg className="w-5 h-5 dark:fill-gray-400 hover:fill-white" viewBox="0 0 24 24" aria-hidden="true">
-//               <path fillRule="evenodd" d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63 .772-1.63 1.558V12h2.77l-.443 2.89h-2.327V22C18.343 21.128 22 16.991 22 12"></path>
-//             </svg>
-//           </a>
-//           <a href="#" className="dark:text-gray-400 hover:text-white text-base transition-all">
-//             <svg className="w-5 h-5 dark:fill-gray-400 hover:fill-white" viewBox="0 0 24 24" aria-hidden="true">
-//               <path d="M12 2C6.486 2 2 6.486 2 12c0 5.513 4.486 10 10 10s10-4.487 10-10c0-5.514-4.486-10-10-10zm0 1.542c4.951 0 8.458 3.392 8.458 8.458 0 4.949-3.391 8.458-8.458 8.458-4.948 0-8.458-3.391-8.458-8.458 0-4.949 3.392-8.458 8.458-8.458zM9.743 16.747V7.128l6.027 4.31-6.027 4.309z"></path>
-//             </svg>
-//           </a>
-//           <a href="#" className="dark:text-gray-400 hover:text-white text-base transition-all">
-//             <svg xmlns="http://www.w3.org/2000/svg" fill="none" className="fill-gray-400 hover:fill-white w-5 h-5" viewBox="0 0 24 24">
-//               <path fillRule="evenodd" d="M21 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5zm-2.5 8.2v5.3h-2.79v-4.93a1.4 1.4 0 0 0-1.4-1.4c-.77 0-1.39.63-1.39 1.4v4.93h-2.79v-8.37h2.79v1.11c.48-.78 1.47-1.3 2.32-1.3 1.8 0 3.26 1.46 3.26 3.26zM6.88 8.56a1.686 1.686 0 0 0 0-3.37 1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68zm1.39 1.57v8.37H5.5v-8.37h2.77z" clipRule="evenodd"></path>
-//             </svg>
-//           </a>
-//         </div>
-//       </div>
-//     </footer>
-//   )
-// }
+const sections = [
+  {
+    title: "Shop",
+    links: [
+      { label: "Men", to: "/products/Men" },
+      { label: "Women", to: "/products/Women" },
+      { label: "Kids", to: "/products/Kids" },
+      { label: "New arrivals", to: "/search" },
+    ],
+  },
+  {
+    title: "Help",
+    links: [
+      { label: "My orders", to: "/orders" },
+      { label: "Shipping & returns", to: "/orders" },
+      { label: "Wishlist", to: "/wishlist" },
+      { label: "Contact", href: "mailto:support@thinkfashion.com" },
+    ],
+  },
+];
 
-// export default Footer
-import React from 'react'
+const socials = [
+  { label: "Instagram", href: "https://instagram.com", icon: FaInstagram },
+  { label: "Facebook", href: "https://facebook.com", icon: FaFacebookF },
+  { label: "YouTube", href: "https://youtube.com", icon: FaYoutube },
+];
+
+const headingClass = "mb-5 text-[11px] font-semibold uppercase tracking-[0.3em] text-orange-300";
+const linkClass = "text-sm text-gray-400 transition-colors hover:text-white focus:outline-none focus-visible:text-white";
 
 const Footer = () => {
+  const [email, setEmail] = useState("");
+  const [subscribed, setSubscribed] = useState(false);
+
+  const handleSubscribe = (e) => {
+    e.preventDefault();
+    if (!email.trim()) return;
+    setSubscribed(true);
+    setEmail("");
+  };
+
   return (
-    <footer className="dark:bg-gray-900 bg-gray-200 text-gray-800 py-20 px-16 font-sans mt-10">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8">
-        {/* Quick Links */}
-        <div>
-          <h2 className="text-lg dark:text-white font-bold mb-4">Quick Links</h2>
-          <ul className="space-y-3">
-            <li><a href="#" className="dark:text-gray-400 hover:text-white text-base transition-all">Newsroom</a></li>
-            <li><a href="#" className="dark:text-gray-400 hover:text-white text-base transition-all">Tailwind CSS</a></li>
-            <li><a href="#" className="dark:text-gray-400 hover:text-white text-base transition-all">Careers</a></li>
-          </ul>
+    <footer className="bg-ink pb-24 font-sans text-white md:pb-0 dark:bg-black">
+      <div className="mx-auto max-w-7xl px-5 pb-10 pt-14 sm:px-10 lg:px-16 lg:pt-20">
+        <div className="grid grid-cols-2 gap-x-8 gap-y-12 md:grid-cols-12">
+          <div className="col-span-2 md:col-span-4">
+            <Link to="/" className="font-display text-3xl font-extrabold tracking-tight">
+              Think<em className="font-medium">Fashion</em>
+            </Link>
+            <p className="mt-4 max-w-xs text-sm leading-relaxed text-gray-400">
+              Considered everyday clothing for men, women and kids. Made to be worn often and kept for years.
+            </p>
+            <div className="mt-6 flex gap-3">
+              {socials.map(({ label, href, icon: Icon }) => (
+                <a
+                  key={label}
+                  href={href}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={label}
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-gray-300 transition hover:border-accent hover:bg-accent hover:text-white"
+                >
+                  <Icon className="h-4 w-4" />
+                </a>
+              ))}
+            </div>
+          </div>
+
+          {sections.map((section) => (
+            <nav key={section.title} aria-label={section.title} className="md:col-span-2">
+              <h2 className={headingClass}>{section.title}</h2>
+              <ul className="space-y-3">
+                {section.links.map((link) => (
+                  <li key={link.label}>
+                    {link.href ? (
+                      <a href={link.href} className={linkClass}>
+                        {link.label}
+                      </a>
+                    ) : (
+                      <Link to={link.to} className={linkClass}>
+                        {link.label}
+                      </Link>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
+
+          <div className="col-span-2 md:col-span-4">
+            <h2 className={headingClass}>Newsletter</h2>
+            <p className="font-display text-xl font-semibold leading-snug">
+              10% off your <em className="font-medium">first order</em>
+            </p>
+            <p className="mt-2 text-sm text-gray-400">New drops and private sales. No spam, ever.</p>
+            <form onSubmit={handleSubscribe} className="mt-5 flex items-center rounded-full border border-white/20 bg-white/5 p-1 focus-within:border-white/60">
+              <label htmlFor="newsletter-email" className="sr-only">
+                Email address
+              </label>
+              <input
+                id="newsletter-email"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                className="min-w-0 flex-1 border-0 bg-transparent px-4 text-base text-white placeholder-gray-500 focus:outline-none focus:ring-0 sm:text-sm"
+              />
+              <button
+                type="submit"
+                className="shrink-0 rounded-full bg-white px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-ink transition hover:bg-cream focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                {subscribed ? "Subscribed" : "Subscribe"}
+              </button>
+            </form>
+            {subscribed && <p className="mt-2 text-xs text-orange-300">Thanks! Check your inbox for your code.</p>}
+          </div>
         </div>
 
-        {/* Follow Us */}
-        <div>
-          <h2 className="dark:text-white text-lg font-bold mb-4">Follow Us</h2>
-          <ul className="space-y-3">
-            <li><a href="#" className="dark:text-gray-400 hover:text-white text-base transition-all">Github</a></li>
-            <li><a href="#" className="dark:text-gray-400 hover:text-white text-base transition-all">LinkedIn</a></li>
-            <li><a href="#" className="dark:text-gray-400 hover:text-white text-base transition-all">Twitter</a></li>
-          </ul>
-        </div>
-
-        {/* Company Info */}
-        <div>
-          <h2 className="dark:text-white text-lg font-bold mb-4">Company</h2>
-          <ul className="space-y-3">
-            <li><a href="#" className="dark:text-gray-400 hover:text-white text-base transition-all">About</a></li>
-            <li><a href="#" className="dark:text-gray-400 hover:text-white text-base transition-all">Privacy Policy</a></li>
-            <li><a href="#" className="dark:text-gray-400 hover:text-white text-base transition-all">Terms & Conditions</a></li>
-          </ul>
-        </div>
-
-        {/* Connect with Us */}
-        <div>
-          <h2 className="dark:text-white text-lg font-bold mb-4">Connect with Us</h2>
-          <ul className="space-y-3">
-            <li className="dark:text-gray-400 text-base">📞 +91 9876543210</li>
-            <li className="dark:text-gray-400 text-base">✉️ support@thinkfashion.com</li>
-          </ul>
-        </div>
-
-        {/* Branding */}
-        <div className="flex items-center lg:justify-center">
-          <a href="#"><h1 className='font-extrabold text-3xl dark:text-white'>ThinkFashion</h1></a>
-        </div>
-      </div>
-
-      <hr className="my-8 border-gray-700" />
-
-      <div className="sm:flex sm:items-center sm:justify-between">
-        <p className='dark:text-gray-400 text-sm'>© 2025 <span className="font-semibold">ThinkFashion</span>. All Rights Reserved.</p>
-        <div className="flex space-x-5 mt-4 sm:mt-0">
-          {/* Facebook */}
-          <a href="#" className="dark:text-gray-400 hover:text-white">
-            <svg className="w-5 h-5 dark:fill-gray-400 hover:fill-white" viewBox="0 0 24 24"><path fillRule="evenodd" d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63 .772-1.63 1.558V12h2.77l-.443 2.89h-2.327V22C18.343 21.128 22 16.991 22 12"></path></svg>
-          </a>
-          {/* YouTube */}
-          <a href="#" className="dark:text-gray-400 hover:text-white">
-            <svg className="w-5 h-5 dark:fill-gray-400 hover:fill-white" viewBox="0 0 24 24"><path d="M12 2C6.486 2 2 6.486 2 12c0 5.513 4.486 10 10 10s10-4.487 10-10c0-5.514-4.486-10-10-10zm0 1.542c4.951 0 8.458 3.392 8.458 8.458 0 4.949-3.391 8.458-8.458 8.458-4.948 0-8.458-3.391-8.458-8.458 0-4.949 3.392-8.458 8.458-8.458zM9.743 16.747V7.128l6.027 4.31-6.027 4.309z"></path></svg>
-          </a>
-          {/* LinkedIn */}
-          <a href="#" className="dark:text-gray-400 hover:text-white">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" className="fill-gray-400 hover:fill-white w-5 h-5" viewBox="0 0 24 24">
-              <path fillRule="evenodd" d="M21 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5zm-2.5 8.2v5.3h-2.79v-4.93a1.4 1.4 0 0 0-1.4-1.4c-.77 0-1.39.63-1.39 1.4v4.93h-2.79v-8.37h2.79v1.11c.48-.78 1.47-1.3 2.32-1.3 1.8 0 3.26 1.46 3.26 3.26zM6.88 8.56a1.686 1.686 0 0 0 0-3.37 1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68zm1.39 1.57v8.37H5.5v-8.37h2.77z" clipRule="evenodd"></path>
-            </svg>
-          </a>
+        <div className="mt-14 flex flex-col gap-3 border-t border-white/10 pt-6 text-xs text-gray-500 sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            &copy; {new Date().getFullYear()} <span className="font-semibold text-gray-300">ThinkFashion</span>. All rights reserved.
+          </p>
+          <p className="flex flex-wrap items-center gap-2">
+            <span className="uppercase tracking-[0.2em] text-gray-600">We accept</span>
+            <span className="text-gray-300">UPI &middot; Cards &middot; Netbanking</span>
+          </p>
         </div>
       </div>
     </footer>
-  )
-}
+  );
+};
 
 export default Footer;

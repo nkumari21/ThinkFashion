@@ -1,0 +1,7 @@
+{
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://thinkfashion-api.vercel.app/api/:path*" },
+    { "source": "/temp/:path*", "destination": "https://thinkfashion-api.vercel.app/temp/:path*" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

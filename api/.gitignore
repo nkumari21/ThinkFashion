@@ -1,2 +1,7 @@
 node_modules
 .env
+.data
+public/temp/*
+!public/temp/.gitkeep
+.vercel
+.env*

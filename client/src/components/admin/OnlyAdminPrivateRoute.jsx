@@ -1,11 +1,12 @@
-import { useSelector } from 'react-redux';
-import { Outlet, Navigate } from 'react-router-dom';
+import { useSelector } from "react-redux";
+import { Outlet, Navigate, useLocation } from "react-router-dom";
 
 export default function OnlyAdminPrivateRoute() {
   const { currentUser } = useSelector((state) => state.user);
-  return currentUser && currentUser.isAdmin ? (
+  const location = useLocation();
+  return currentUser?.isAdmin ? (
     <Outlet />
   ) : (
-    <Navigate to='/sign-in' />
+    <Navigate to="/admin/login" replace state={{ from: location.pathname + location.search }} />
   );
 }
